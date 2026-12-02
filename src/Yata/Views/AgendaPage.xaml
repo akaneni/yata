@@ -4,17 +4,41 @@
              xmlns:y="clr-namespace:Yata"
              xmlns:local="clr-namespace:Yata.Views">
     <Grid Margin="{StaticResource PageInsetFilled}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="MonthColumn" Width="212"/>
+            <ColumnDefinition x:Name="GapColumn" Width="12"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Fork: the month, like the Windows calendar flyout. A dot marks days with events; a click lists that day. -->
+        <Grid x:Name="MonthPanel" Visibility="Collapsed" Background="#00000000" MouseWheel="OnMonthWheel">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="28"/>
+                <RowDefinition Height="20"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="MonthTitle" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"
+                       Cursor="Hand" MouseLeftButtonUp="OnMonthTitleClick" ToolTip="{x:Static y:Strings.Agenda_BackToToday}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE70E;"
+                        ToolTip="{x:Static y:Strings.Agenda_PreviousMonth}" Click="OnPreviousMonth"/>
+                <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="10" Content="&#xE70D;"
+                        ToolTip="{x:Static y:Strings.Agenda_NextMonth}" Click="OnNextMonth"/>
+            </StackPanel>
+            <UniformGrid x:Name="WeekdayRow" Grid.Row="1" Columns="7"/>
+            <UniformGrid x:Name="DayGrid" Grid.Row="2" Columns="7" Rows="6"/>
+        </Grid>
 
         <!-- Not connected, connecting, nothing today: Yata with one line and at most one action -->
-        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel x:Name="EmptyState" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
             <local:RavenSprite x:Name="EmptyRaven" PixelSize="2" HorizontalAlignment="Center" Opacity="0.7"/>
             <TextBlock x:Name="EmptyText" Margin="0,4,0,0" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"
-                       MaxWidth="340" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                       MaxWidth="250" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
             <Button x:Name="EmptyButton" Style="{StaticResource PrimaryPillButton}" Margin="0,10,0,0"
                     HorizontalAlignment="Center" Click="OnEmptyButton"/>
         </StackPanel>
 
-        <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Hidden" Focusable="False"
+        <ScrollViewer x:Name="ListScroll" Grid.Column="2" VerticalScrollBarVisibility="Hidden" Focusable="False"
                       local:ScrollFade.IsEnabled="True">
             <ItemsControl x:Name="List" Focusable="False">
                 <ItemsControl.ItemTemplate>

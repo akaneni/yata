@@ -254,6 +254,10 @@
   <data name="Agenda_SignedOut" xml:space="preserve"><value>See your upcoming Google Calendar events here.</value></data>
   <data name="Agenda_Connect" xml:space="preserve"><value>Connect calendar</value></data>
   <data name="Agenda_NothingLeft" xml:space="preserve"><value>Nothing else on the calendar today or tomorrow</value></data>
+  <data name="Agenda_PreviousMonth" xml:space="preserve"><value>Previous month</value></data>
+  <data name="Agenda_NextMonth" xml:space="preserve"><value>Next month</value></data>
+  <data name="Agenda_BackToToday" xml:space="preserve"><value>Back to today</value></data>
+  <data name="Agenda_NothingOn" xml:space="preserve"><value>Nothing on {0:dddd, MMMM d}</value></data>
   <data name="Agenda_Free" xml:space="preserve"><value>Calendar clear today and tomorrow</value></data>
   <data name="Agenda_Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
   <data name="Agenda_AllDay" xml:space="preserve"><value>All day</value></data>

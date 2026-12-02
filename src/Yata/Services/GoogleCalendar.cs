@@ -15,15 +15,15 @@ namespace Yata.Services;
 public enum CalendarStatus { NotConfigured, SignedOut, Connecting, Connected, NeedsReconnect }
 
 /// <summary>
-/// The next DaysAhead days of events (fork; upstream: today and tomorrow) from Google Calendar (read-only), refreshed every few minutes,
+/// This month's and next month's events (fork; upstream: today and tomorrow) from Google Calendar (read-only), refreshed every few minutes,
 /// with notices before and when each one starts. Events are kept in memory only.
 /// </summary>
 public sealed class GoogleCalendar
 {
     private const string Api = "https://www.googleapis.com/calendar/v3/";
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(5);
-    /// <summary>Fork: how far ahead the Agenda tab looks.</summary>
-    public const int DaysAhead = 30;
+    /// <summary>Fork: the regular fetch covers this month and the next (other months load when shown).</summary>
+    public const int MonthsFetched = 2;
     // After a failure, try again sooner than the normal cadence but without hammering.
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
 
@@ -184,9 +184,10 @@ public sealed class GoogleCalendar
         {
             var calendars = await FetchCalendarsAsync();
             var today = DateTime.Today;
+            var (from, to) = RangeFor(today);
             var events = new List<CalendarEvent>();
             foreach (var calendar in calendars.Where(IsIncluded))
-                events.AddRange(await FetchEventsAsync(calendar.Id, today, today.AddDays(DaysAhead)));
+                events.AddRange(await FetchEventsAsync(calendar.Id, from, to));
 
             if (Status != CalendarStatus.Connected)
                 return; // Disconnected while fetching.
@@ -259,6 +260,42 @@ public sealed class GoogleCalendar
         }
         // Primary first, then by name, as in Google Calendar's sidebar.
         return list.OrderByDescending(c => c.Primary).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>The regular fetch's span: from the 1st of this month to the end of the next.</summary>
+    public static (DateTime From, DateTime To) RangeFor(DateTime today)
+    {
+        var first = new DateTime(today.Year, today.Month, 1);
+        return (first, first.AddMonths(MonthsFetched));
+    }
+
+    /// <summary>True when <see cref="Events"/> already holds this whole month.</summary>
+    public bool Covers(DateTime month)
+    {
+        var (from, to) = RangeFor(_fetchedDay == default ? DateTime.Today : _fetchedDay);
+        return month >= from && month.AddMonths(1) <= to;
+    }
+
+    /// <summary>
+    /// Fork: one month outside the regular span, for browsing the month grid. Not kept here and not
+    /// used for reminders; null when it couldn't be read (offline, signed out).
+    /// </summary>
+    public async Task<IReadOnlyList<CalendarEvent>?> FetchMonthAsync(DateTime month)
+    {
+        if (Status != CalendarStatus.Connected || _simulated)
+            return null;
+        try
+        {
+            var events = new List<CalendarEvent>();
+            foreach (var calendar in Calendars.Where(IsIncluded))
+                events.AddRange(await FetchEventsAsync(calendar.Id, month, month.AddMonths(1)));
+            return events.GroupBy(e => e.Key).Select(g => g.First()).OrderBy(e => e.Start).ThenBy(e => e.Title).ToList();
+        }
+        catch (Exception ex) when (ex is GoogleAuthException or GoogleApiException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            Log.Warn("calendar", "Falha ao buscar um mês", ex);
+            return null;
+        }
     }
 
     private async Task<List<CalendarEvent>> FetchEventsAsync(string calendarId, DateTime from, DateTime to)
