@@ -85,6 +85,14 @@
                         </Border.Background>
                     </Border>
 
+                    <!-- Weather on the left when Pomodoro is active (or on the right when idle) -->
+                    <StackPanel x:Name="CompactWeather" Grid.Column="2" Orientation="Horizontal"
+                                VerticalAlignment="Center" Visibility="Collapsed">
+                        <views:WeatherSprite x:Name="CompactWeatherIcon" PixelSize="1" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="CompactWeatherText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Typography.NumeralAlignment="Tabular"/>
+                    </StackPanel>
+
                     <views:MarqueeText x:Name="CompactMarquee" Grid.Column="1" Margin="8,0"
                                        HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock x:Name="CompactText"
@@ -104,14 +112,6 @@
                                    Typography.NumeralAlignment="Tabular"/>
                     </StackPanel>
 
-                    <!-- Weather beside the idle clock -->
-                    <StackPanel x:Name="CompactWeather" Grid.Column="2" Orientation="Horizontal"
-                                VerticalAlignment="Center" Visibility="Collapsed">
-                        <views:WeatherSprite x:Name="CompactWeatherIcon" PixelSize="1" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock x:Name="CompactWeatherText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   Typography.NumeralAlignment="Tabular"/>
-                    </StackPanel>
-
                     <!-- Yata nods along when you're away but the music plays on -->
                     <views:RavenSprite x:Name="MusicRaven" Grid.Column="2" PixelSize="1" VerticalAlignment="Center"
                                        Visibility="Collapsed"/>
@@ -121,7 +121,6 @@
                                 VerticalAlignment="Center" Visibility="Collapsed"
                                 SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased"/>
                 </Grid>
-
                 <!-- Camera (green) / microphone (orange) in use; the expanded header names the apps -->
                 <StackPanel x:Name="PrivacyDots" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top"
                             Margin="14,13,0,0" Visibility="Collapsed" IsHitTestVisible="False">
@@ -183,23 +182,40 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- HUD: transient system status (volume, brightness, battery, Caps Lock, ...) -->
+                <!-- HUD: transient system status & durable reminders alongside persistent weather/timer -->
                 <StackPanel x:Name="HudView" Orientation="Horizontal" HorizontalAlignment="Center"
                             Opacity="0" Visibility="Collapsed">
                     <views:IconView x:Name="HudIcon" Size="15" VerticalAlignment="Center"/>
                     <!-- Takes the icon's place for small wins -->
                     <views:RavenSprite x:Name="HudRaven" PixelSize="1.5" VerticalAlignment="Center" Visibility="Collapsed"/>
-                    <TextBlock x:Name="HudText" Margin="10,0,0,0" MaxWidth="320" FontSize="13" FontWeight="SemiBold"
+                    <TextBlock x:Name="HudText" Margin="10,0,0,0" MaxWidth="280" FontSize="13" FontWeight="SemiBold"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    <Grid x:Name="HudBar" Width="96" Height="4" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <Grid x:Name="HudBar" Width="72" Height="4" Margin="12,0,0,0" VerticalAlignment="Center">
                         <Border CornerRadius="2" Background="{DynamicResource TrackBrush}"/>
                         <Border x:Name="HudBarFill" CornerRadius="2" Background="{DynamicResource TextPrimary}" HorizontalAlignment="Left" Width="0"/>
                     </Grid>
-                    <TextBlock x:Name="HudValue" Margin="10,0,0,0" FontSize="12" MinWidth="22" TextAlignment="Right"
+                    <TextBlock x:Name="HudValue" Margin="8,0,0,0" FontSize="12" MinWidth="22" TextAlignment="Right"
                                VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"
                                Typography.NumeralAlignment="Tabular"/>
-                </StackPanel>
 
+                    <!-- Persistent weather & Pomodoro timer kept visible during HUD notices -->
+                    <StackPanel x:Name="HudPersistentInfo" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="12,0,0,0" Visibility="Collapsed">
+                        <Border Width="1" Height="14" Background="{DynamicResource DividerBrush}" Margin="0,0,10,0"
+                                VerticalAlignment="Center"/>
+                        <StackPanel x:Name="HudWeather" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                            <views:WeatherSprite x:Name="HudWeatherIcon" PixelSize="1" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBlock x:Name="HudWeatherText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Typography.NumeralAlignment="Tabular"/>
+                        </StackPanel>
+                        <StackPanel x:Name="HudTimer" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                       VerticalAlignment="Center" Margin="8,0,4,0"/>
+                            <TextBlock x:Name="HudTimerText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Typography.NumeralAlignment="Tabular"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
                 <!-- Expanded: sized to the expanded target so it is revealed by the clip while the notch grows -->
                 <Grid x:Name="ExpandedView" HorizontalAlignment="Center" VerticalAlignment="Top"
                       Opacity="0" Visibility="Collapsed">

@@ -6,7 +6,6 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
 using Windows.Devices.Geolocation;
 using Yata.Helpers;
 
@@ -106,7 +105,7 @@ internal static class Weather
         3 => WeatherIcon.Cloudy,
         45 or 48 => WeatherIcon.Fog,
         >= 51 and <= 67 or >= 80 and <= 82 => WeatherIcon.Rain,
-        >= 71 and <= 77 or 85 or 86 => WeatherIcon.Snow,
+        >= 71 and <= 77 or >= 85 and <= 86 => WeatherIcon.Snow,
         >= 95 => WeatherIcon.Storm,
         _ => WeatherIcon.Cloudy,
     };
@@ -156,27 +155,29 @@ internal static class Weather
 /// no account or key. Only the chosen city's coordinates, rounded to ~1 km, are sent.
 /// Off until the user turns it on and picks a city.
 /// </summary>
-public sealed class WeatherService
+public sealed class WeatherService : IDisposable
 {
-    private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(5);
     // One rain notice per spell, not one per refresh.
     private static readonly TimeSpan RainNoticeGap = TimeSpan.FromHours(3);
     private static readonly HttpClient Http = HttpPool.Client(TimeSpan.FromSeconds(15));
 
     private readonly AppStore _store;
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private readonly object _timerLock = new();
+    private Timer? _timer;
     private DateTime _nextFetch = DateTime.MinValue;
     private DateTime _lastRainNotice = DateTime.MinValue;
     private string? _fetchedFor;
     private bool _fetching;
+    private int _mockTick;
 
-    // Offline for this long: an old temperature is worse than none.
-    private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(3);
     private WeatherReport? _report;
 
-    /// <summary>Latest report, or null when off, without a city, not loaded yet or too old.</summary>
-    public WeatherReport? Current => _report is { } r && DateTime.Now - r.FetchedAt < StaleAfter ? r : null;
+    /// <summary>Latest report (kept cached when offline), or null when off, without a city, or not loaded yet.</summary>
+    public WeatherReport? Current => _report;
+
+    /// <summary>True when the most recent refresh attempt failed.</summary>
+    public bool LastRefreshFailed { get; private set; }
 
     public event Action? Changed;
     public event Action<HudMessage>? Message;
@@ -190,7 +191,9 @@ public sealed class WeatherService
 
     public bool IsFetching => _fetching;
 
-    public bool IsActive => Settings.WeatherEnabled && Settings.WeatherLatitude.HasValue && Settings.WeatherLongitude.HasValue;
+    public bool IsActive =>
+        DevTestConfig.MockWeather ||
+        (Settings.WeatherEnabled && Settings.WeatherLatitude.HasValue && Settings.WeatherLongitude.HasValue);
 
     /// <summary>"Refresh now" in the settings: fetches at once, unless it just did.</summary>
     public Task RefreshNowAsync()
@@ -204,18 +207,34 @@ public sealed class WeatherService
     public WeatherService(AppStore store)
     {
         _store = store;
-        _timer.Tick += (_, _) => _ = RefreshIfDueAsync();
     }
 
     private SettingsData Settings => _store.Settings;
 
     public void Start()
     {
-        _timer.Start();
+        lock (_timerLock)
+        {
+            var poll = DevTestConfig.WeatherPollInterval;
+            _timer ??= new Timer(_ => _ = RefreshIfDueAsync(), null, poll, poll);
+            DevTestConfig.Trace("weather", $"Started weather timer (poll={poll.TotalSeconds:0}s, refresh={DevTestConfig.WeatherRefreshInterval.TotalSeconds:0}s, mock={DevTestConfig.MockWeather})");
+        }
         _ = RefreshIfDueAsync();
     }
 
-    public void Stop() => _timer.Stop();
+    public void Stop()
+    {
+        lock (_timerLock)
+        {
+            _timer?.Dispose();
+            _timer = null;
+        }
+    }
+
+    /// <summary>Re-check immediately after sleep/resume or system time change.</summary>
+    public void Wake() => _ = RefreshIfDueAsync();
+
+    public void Dispose() => Stop();
 
     /// <summary>Turned on/off or a new city: drop the old report and fetch again.</summary>
     public void ApplySettings()
@@ -277,6 +296,30 @@ public sealed class WeatherService
         _fetching = true;
         _nextFetch = DateTime.Now + RetryAfter;
         BusyChanged?.Invoke();
+        DevTestConfig.Trace("weather", $"Refreshing weather (mock={DevTestConfig.MockWeather})...");
+
+        if (DevTestConfig.MockWeather)
+        {
+            try
+            {
+                _mockTick++;
+                double temp = 24 + (_mockTick % 4);
+                int code = (_mockTick % 2 == 0) ? 2 : 0;
+                _report = new WeatherReport(temp, code, IsDay: true, High: 29, Low: 21, RainAt: null, RainChance: 10, FetchedAt: DateTime.Now);
+                _fetchedFor = "dev-mock";
+                _nextFetch = DateTime.Now + DevTestConfig.WeatherRefreshInterval;
+                LastRefreshFailed = false;
+                DevTestConfig.Trace("weather", $"Mock weather updated: {_report.TemperatureText} {_report.Description}");
+                Changed?.Invoke();
+            }
+            finally
+            {
+                _fetching = false;
+                BusyChanged?.Invoke();
+            }
+            return;
+        }
+
         string place = $"{Settings.WeatherLatitude}|{Settings.WeatherLongitude}";
         try
         {
@@ -295,13 +338,18 @@ public sealed class WeatherService
 
             _report = Weather.Parse(json.RootElement, DateTime.Now);
             _fetchedFor = place;
-            _nextFetch = DateTime.Now + RefreshEvery;
+            _nextFetch = DateTime.Now + DevTestConfig.WeatherRefreshInterval;
+            LastRefreshFailed = false;
+            DevTestConfig.Trace("weather", $"Live weather updated: {_report?.TemperatureText} {_report?.Description}");
             Changed?.Invoke();
             CheckRain();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             // Offline: keep the last report (it says when it was fetched) and retry soon.
+            LastRefreshFailed = true;
+            Changed?.Invoke();
+            DevTestConfig.Trace("weather", $"Weather refresh failed: {ex.Message}");
             Log.Warn("weather", "Falha ao buscar o tempo", ex);
         }
         finally
@@ -320,6 +368,6 @@ public sealed class WeatherService
         _lastRainNotice = DateTime.Now;
         string when = at <= DateTime.Now ? Strings.Weather_RainNow : string.Format(Lang.Culture, Strings.Weather_RainExpected, at);
         Message?.Invoke(new HudMessage(Glyphs.Cloud, when, $"{report.RainChance}%", DurationMs: 5000, Important: true,
-            Kind: HudKind.Weather, Expires: DateTime.Now + TimeSpan.FromHours(2)));
+            Kind: HudKind.Weather, Tag: "weather-rain", Expires: DateTime.Now + TimeSpan.FromHours(2)));
     }
 }

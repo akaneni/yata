@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private static readonly Size CompactIdle = new(170, 32);
     private static readonly Size CompactIdleTimer = new(250, 32);
     private static readonly Size CompactIdleWeather = new(220, 32);
+    private static readonly Size CompactIdleTimerWeather = new(275, 32);
     private static readonly Size CompactMedia = new(260, 32);
     private static readonly Size CompactLyrics = new(380, 32);
     // The next calendar event takes the clock's place in the minutes before it. These are the widest
@@ -200,6 +201,7 @@ public partial class MainWindow : Window
         _water.Message += ShowHud;
         _tasks.Message += ShowHud;
         _focus.Changed += UpdateCompactTimer;
+        _focus.Changed += UpdateHudPersistentInfo;
         _focusLog = new FocusLog(_store, _focus);
         WaterPage.Attach(_water);
         TasksPage.Attach(_tasks);
@@ -211,7 +213,7 @@ public partial class MainWindow : Window
         FocusPage.Attach(_focus, _focusLog, _tasks, _calendar);
         _weather = new WeatherService(_store);
         _weather.Message += ShowHud;
-        _weather.Changed += UpdateWeather;
+        _weather.Changed += () => Dispatcher.Post("weather", UpdateWeather);
         WatchRefreshes();
         StartupTimings.Mark("services");
         TasksPage.KeyboardRequested += EnterKeyboardMode;
@@ -381,11 +383,11 @@ public partial class MainWindow : Window
         _keyboard.Dispose();
         _privacy.Dispose();
         _updates.Stop();
-        _water.Stop();
+        _water.Dispose();
         _tasks.Stop();
         _calendar.Stop();
         _googleTasks.Stop();
-        _weather.Stop();
+        _weather.Dispose();
         _presence.Stop();
         _newsTimer.Stop();
         StopActivities();
@@ -450,6 +452,8 @@ public partial class MainWindow : Window
         Log.Info("app", "Relógio ou fuso horário mudou");
         UpdateClock();
         _calendar.Wake();
+        _water.Wake();
+        _weather.Wake();
     });
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
@@ -463,6 +467,8 @@ public partial class MainWindow : Window
     {
         _calendar.Wake();
         _googleTasks.Wake();
+        _weather.Wake();
+        _water.Wake();
     }
 
     private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
@@ -773,12 +779,16 @@ public partial class MainWindow : Window
         bool hasLyrics = hasMedia && _lyrics != null;
         bool ambient = _ambientShown && _state?.IsPlaying != true;
         var weather = _weather.Current;
-        // The idle clock's companion; gives way to media, the focus countdown and an upcoming event.
-        bool compactWeather = weather != null && !hasMedia && !_focus.IsActive && _upcomingText == null;
+        // Weather stays visible during Pomodoro as well as idle; gives way only to media or upcoming event.
+        bool compactWeather = weather != null && !hasMedia && _upcomingText == null;
+        bool weatherAndTimer = compactWeather && _focus.IsActive;
+        Grid.SetColumn(CompactWeather, weatherAndTimer ? 0 : 2);
+
         Size compact = hasLyrics ? CompactLyrics
                      : hasMedia ? CompactMedia
                      : ambient ? CompactAmbient
                      : _upcomingText != null ? EventCompact()
+                     : weatherAndTimer ? CompactIdleTimerWeather
                      : _focus.IsActive ? CompactIdleTimer
                      : compactWeather ? CompactIdleWeather
                      : CompactIdle;
@@ -872,10 +882,13 @@ public partial class MainWindow : Window
     private void BalanceCompact()
     {
         double left = CompactArt.Visibility == Visibility.Visible ? CompactArt.Width : 0;
+        if (CompactWeather.Visibility == Visibility.Visible && Grid.GetColumn(CompactWeather) == 0)
+            left = Math.Max(left, CompactWeather.DesiredSize.Width + CompactWeather.Margin.Left + CompactWeather.Margin.Right);
+
         double right = 0;
         foreach (var part in new FrameworkElement[] { CompactTimer, CompactWeather, MusicRaven, Equalizer })
         {
-            if (part.Visibility == Visibility.Visible)
+            if (part.Visibility == Visibility.Visible && Grid.GetColumn(part) == 2)
                 right = Math.Max(right, part.DesiredSize.Width + part.Margin.Left + part.Margin.Right);
         }
         double side = Math.Max(left, right);
@@ -1072,6 +1085,8 @@ public partial class MainWindow : Window
         {
             CompactWeatherIcon.Icon = report.Icon;
             CompactWeatherText.Text = report.TemperatureText;
+            HudWeatherIcon.Icon = report.Icon;
+            HudWeatherText.Text = report.TemperatureText;
             IdleWeatherIcon.Icon = report.Icon;
 
             string line = $"{report.TemperatureText} · {report.Description}";
@@ -1079,11 +1094,13 @@ public partial class MainWindow : Window
                 line += $" · {Weather.Degrees(high)} / {Weather.Degrees(low)}";
             if (report.RainAt is DateTime rain && !Weather.IsWet(report.Code))
                 line += " · " + string.Format(Lang.Culture, Strings.Weather_RainAround, rain);
+            if (_weather.LastRefreshFailed)
+                line += " · !";
             IdleWeatherText.Text = line;
         }
+        UpdateHudPersistentInfo();
         UpdateTargets();
     }
-
     // ---- Clock ----------------------------------------------------------------------
 
     /// <summary>

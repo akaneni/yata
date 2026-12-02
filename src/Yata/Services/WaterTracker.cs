@@ -2,12 +2,13 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Windows.Threading;
+using System.Threading;
+using Yata.Helpers;
 
 namespace Yata.Services;
 
 /// <summary>Daily water intake with periodic reminders while the goal isn't met.</summary>
-public sealed class WaterTracker
+public sealed class WaterTracker : IDisposable
 {
     private const int FirstReminderHour = 8;
     private const int LastReminderHour = 22;
@@ -15,7 +16,8 @@ public sealed class WaterTracker
 
     private readonly AppStore _store;
     private readonly Func<DateTime> _clock;
-    private readonly DispatcherTimer _reminder = new() { Interval = TimeSpan.FromMinutes(1) };
+    private readonly object _reminderLock = new();
+    private Timer? _reminder;
     // Don't nag right after the app starts.
     private DateTime _lastReminder;
 
@@ -28,7 +30,6 @@ public sealed class WaterTracker
         _store = store;
         _clock = clock ?? (() => DateTime.Now);
         _lastReminder = _clock();
-        _reminder.Tick += (_, _) => CheckReminder();
     }
 
     private WaterData Data => _store.Data.Water;
@@ -38,9 +39,29 @@ public sealed class WaterTracker
     public int CupMl => Data.CupMl;
     public int TodayMl => AmountOn(Today);
 
-    public void Start() => _reminder.Start();
+    public void Start()
+    {
+        lock (_reminderLock)
+        {
+            var poll = DevTestConfig.WaterPollInterval;
+            _reminder ??= new Timer(_ => CheckReminder(), null, poll, poll);
+            DevTestConfig.Trace("water", $"Started water timer (poll={poll.TotalSeconds:0}s, devTest={DevTestConfig.IsEnabled})");
+        }
+    }
 
-    public void Stop() => _reminder.Stop();
+    public void Stop()
+    {
+        lock (_reminderLock)
+        {
+            _reminder?.Dispose();
+            _reminder = null;
+        }
+    }
+
+    /// <summary>Re-check immediately after sleep/resume or system time change.</summary>
+    public void Wake() => CheckReminder();
+
+    public void Dispose() => Stop();
 
     /// <summary>Goal or cup size changed in the settings.</summary>
     public void ApplySettings() => Changed?.Invoke();
@@ -70,7 +91,7 @@ public sealed class WaterTracker
         // Shown once the notch closes, since drinking is logged with it open.
         if (before < GoalMl && today >= GoalMl)
             Message?.Invoke(new HudMessage(Glyphs.Water, Strings.Water_GoalReached, $"{today}/{GoalMl} ml", 1,
-                DurationMs: 4000, Important: true, Celebrate: true));
+                DurationMs: 4000, Important: true, Celebrate: true, Tag: "water"));
     }
 
     /// <summary>One reminder check, as the minute timer does; for tests.</summary>
@@ -78,19 +99,49 @@ public sealed class WaterTracker
 
     private void CheckReminder()
     {
-        var now = _clock();
-        if (!Data.RemindersEnabled || now.Hour < FirstReminderHour || now.Hour >= LastReminderHour || TodayMl >= GoalMl)
-            return;
+        HudMessage? msg = null;
+        lock (_reminderLock)
+        {
+            var now = _clock();
+            bool devTest = DevTestConfig.IsEnabled;
+            DevTestConfig.Trace("water", $"Tick at {now:HH:mm:ss} (enabled={Data.RemindersEnabled}, today={TodayMl}/{GoalMl}ml)");
 
-        var dayStart = now.Date.AddHours(FirstReminderHour);
-        var since = new[] { dayStart, _lastReminder, Data.LastDrink ?? DateTime.MinValue }.Max();
-        if (now - since < TimeSpan.FromMinutes(Data.ReminderMinutes))
-            return;
+            if (!Data.RemindersEnabled)
+            {
+                DevTestConfig.Trace("water", "Skipped: reminders disabled in settings.");
+                return;
+            }
+            if (!devTest && (now.Hour < FirstReminderHour || now.Hour >= LastReminderHour))
+            {
+                DevTestConfig.Trace("water", $"Skipped: outside active hours ({FirstReminderHour}:00-{LastReminderHour}:00).");
+                return;
+            }
+            if (TodayMl >= GoalMl)
+            {
+                DevTestConfig.Trace("water", "Skipped: daily water goal already reached.");
+                return;
+            }
 
-        _lastReminder = now;
-        Message?.Invoke(new HudMessage(Glyphs.Water, Strings.Water_Reminder, $"{TodayMl}/{GoalMl} ml",
-            (double)TodayMl / GoalMl, DurationMs: 4000, Important: true,
-            Tag: "water", Expires: now.AddMinutes(Data.ReminderMinutes)));
+            var interval = DevTestConfig.WaterReminderInterval(Data.ReminderMinutes);
+            var dayStart = devTest ? DateTime.MinValue : now.Date.AddHours(FirstReminderHour);
+            var since = new[] { dayStart, _lastReminder, Data.LastDrink ?? DateTime.MinValue }.Max();
+            var elapsed = now - since;
+            if (elapsed < interval)
+            {
+                DevTestConfig.Trace("water", $"Not due yet ({elapsed.TotalSeconds:0}s / {interval.TotalSeconds:0}s).");
+                return;
+            }
+
+            _lastReminder = now;
+            // Durable important reminder: no Expires so it is never silently discarded while waiting.
+            // Newer water reminders replace older pending ones via Tag: "water".
+            msg = new HudMessage(Glyphs.Water, Strings.Water_Reminder, $"{TodayMl}/{GoalMl} ml",
+                (double)TodayMl / GoalMl, DurationMs: 4000, Important: true,
+                Tag: "water", Expires: null);
+            DevTestConfig.Trace("water", $"Created HUD message: '{msg.Text}' ({msg.Value}) Tag={msg.Tag}");
+        }
+
+        Message?.Invoke(msg);
     }
 
     private int AmountOn(DateTime day) => Data.Days.TryGetValue(Key(day), out int ml) ? ml : 0;
