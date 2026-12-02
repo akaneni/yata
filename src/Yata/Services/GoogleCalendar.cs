@@ -15,13 +15,15 @@ namespace Yata.Services;
 public enum CalendarStatus { NotConfigured, SignedOut, Connecting, Connected, NeedsReconnect }
 
 /// <summary>
-/// Today's and tomorrow's events from Google Calendar (read-only), refreshed every few minutes,
+/// The next DaysAhead days of events (fork; upstream: today and tomorrow) from Google Calendar (read-only), refreshed every few minutes,
 /// with notices before and when each one starts. Events are kept in memory only.
 /// </summary>
 public sealed class GoogleCalendar
 {
     private const string Api = "https://www.googleapis.com/calendar/v3/";
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(5);
+    /// <summary>Fork: how far ahead the Agenda tab looks.</summary>
+    public const int DaysAhead = 30;
     // After a failure, try again sooner than the normal cadence but without hammering.
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
 
@@ -184,7 +186,7 @@ public sealed class GoogleCalendar
             var today = DateTime.Today;
             var events = new List<CalendarEvent>();
             foreach (var calendar in calendars.Where(IsIncluded))
-                events.AddRange(await FetchEventsAsync(calendar.Id, today, today.AddDays(2)));
+                events.AddRange(await FetchEventsAsync(calendar.Id, today, today.AddDays(DaysAhead)));
 
             if (Status != CalendarStatus.Connected)
                 return; // Disconnected while fetching.
@@ -262,7 +264,7 @@ public sealed class GoogleCalendar
     private async Task<List<CalendarEvent>> FetchEventsAsync(string calendarId, DateTime from, DateTime to)
     {
         string query =
-            $"calendars/{Uri.EscapeDataString(calendarId)}/events?singleEvents=true&orderBy=startTime&maxResults=100" +
+            $"calendars/{Uri.EscapeDataString(calendarId)}/events?singleEvents=true&orderBy=startTime&maxResults=250" +
             $"&timeMin={Uri.EscapeDataString(Rfc3339(from))}&timeMax={Uri.EscapeDataString(Rfc3339(to))}" +
             "&fields=items(id,iCalUID,status,eventType,summary,start,end,hangoutLink,location,description," +
             "conferenceData(entryPoints(entryPointType,uri)),attendees(self,responseStatus))";

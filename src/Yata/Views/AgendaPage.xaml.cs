@@ -80,7 +80,7 @@ public partial class AgendaPage : UserControl
         EmptyButton.Visibility = button == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>Today's events that haven't ended long ago, then tomorrow's under a divider.</summary>
+    /// <summary>Today's events that haven't ended long ago, then each later day under its own divider.</summary>
     internal static List<AgendaRow> BuildRows(IEnumerable<CalendarEvent> events, DateTime now)
     {
         var rows = new List<AgendaRow>();
@@ -88,7 +88,9 @@ public partial class AgendaPage : UserControl
         // Keep the last hour's events: "what was that meeting?" right after it ends.
         var visible = events.Where(e => e.AllDay ? e.End > today : e.End > now.AddHours(-1)).ToList();
 
-        foreach (var group in visible.GroupBy(e => e.AllDay || e.Start < today ? today : e.Start.Date).OrderBy(g => g.Key))
+        // Started earlier and still on (a multi-day event): under today. Otherwise under its own day,
+        // all-day ones included (a holiday next week belongs to next week).
+        foreach (var group in visible.GroupBy(e => e.Start < today ? today : e.Start.Date).OrderBy(g => g.Key))
         {
             if (group.Key != today)
                 rows.Add(new AgendaRow("", group.Key == today.AddDays(1) ? Strings.Agenda_Tomorrow : group.Key.ToString(Strings.Format_WeekdayDate, Lang.Culture), "", null,
