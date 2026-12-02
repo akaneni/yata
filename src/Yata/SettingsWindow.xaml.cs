@@ -56,6 +56,7 @@ public partial class SettingsWindow : Window
         StartupSwitch.IsChecked = Autostart.IsEnabled;
         ShowLanguage();
         ShowMonitor();
+        ShowSmartNotch();
         ShowUpdate();
         Activated += (_, _) => ShowUpdate(); // A check may have finished meanwhile.
 
@@ -502,7 +503,59 @@ public partial class SettingsWindow : Window
         MonitorButton.Content = Monitors.Resolve(_store.Settings.Monitor).Label;
         MonitorButton.IsEnabled = all.Count > 1;
     }
+    private void ShowSmartNotch()
+    {
+        MaximizedBehaviorButton.Content = MaximizedBehaviorLabel(_store.Settings.MaximizedBehavior);
+        ExpansionModeButton.Content = ExpansionModeLabel(_store.Settings.ExpansionMode);
+        MouseModeButton.Content = MouseModeLabel(_store.Settings.MouseMode);
+    }
 
+    private void OnMaximizedBehaviorClick(object sender, RoutedEventArgs e) =>
+        ShowChoices(MaximizedBehaviorButton, Enum.GetValues<MaximizedNotchBehavior>(), MaximizedBehaviorLabel,
+            mode => mode == _store.Settings.MaximizedBehavior, chosen =>
+            {
+                _store.Settings.MaximizedBehavior = chosen;
+                ShowSmartNotch();
+            });
+
+    private static string MaximizedBehaviorLabel(MaximizedNotchBehavior mode) => mode switch
+    {
+        MaximizedNotchBehavior.Hide => Strings.Maximized_Hide,
+        MaximizedNotchBehavior.StepAside => Strings.Maximized_StepAside,
+        MaximizedNotchBehavior.AlwaysShow => Strings.Maximized_AlwaysShow,
+        _ => Strings.Maximized_Hide,
+    };
+
+    private void OnExpansionModeClick(object sender, RoutedEventArgs e) =>
+        ShowChoices(ExpansionModeButton, Enum.GetValues<NotchExpansionMode>(), ExpansionModeLabel,
+            mode => mode == _store.Settings.ExpansionMode, chosen =>
+            {
+                _store.Settings.ExpansionMode = chosen;
+                ShowSmartNotch();
+            });
+
+    private static string ExpansionModeLabel(NotchExpansionMode mode) => mode switch
+    {
+        NotchExpansionMode.Hover => Strings.Expansion_Hover,
+        NotchExpansionMode.Click => Strings.Expansion_Click,
+        NotchExpansionMode.Always => Strings.Expansion_Always,
+        _ => Strings.Expansion_Hover,
+    };
+
+    private void OnMouseModeClick(object sender, RoutedEventArgs e) =>
+        ShowChoices(MouseModeButton, Enum.GetValues<NotchMouseMode>(), MouseModeLabel,
+            mode => mode == _store.Settings.MouseMode, chosen =>
+            {
+                _store.Settings.MouseMode = chosen;
+                ShowSmartNotch();
+            });
+
+    private static string MouseModeLabel(NotchMouseMode mode) => mode switch
+    {
+        NotchMouseMode.Interactive => Strings.Mouse_Interactive,
+        NotchMouseMode.ClickThroughWhenIdle => Strings.Mouse_ClickThroughIdle,
+        _ => Strings.Mouse_Interactive,
+    };
     private void ShowUpdate()
     {
         string? latest = _store.Data.Updates.Latest;

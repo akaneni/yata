@@ -20,6 +20,9 @@ public partial class MainWindow
     // The notice's content plus padding: a long text with a bar needs more than the usual width.
     private double _hudWidth;
 
+    /// <summary>True when an important reminder (e.g., water or Pomodoro) is currently displaying.</summary>
+    private bool HasImportantHudActive => _hudActive && _hudQueue.Current?.Important == true;
+
     // Not while open, hidden (full screen) or busy with the "while you were away" news; nor with the
     // mouse on the bubble, where a notice would widen the notch under the cursor and open it.
     private bool CanShowHud => IsVisible && !_expanded && !_newsActive && !Bubble.IsMouseOver;
@@ -39,23 +42,15 @@ public partial class MainWindow
             return;
         }
         if (!Settings.Shows(message.Kind))
-        {
-            DevTestConfig.Trace("hud", $"Suppressed '{message.Text}' (Kind={message.Kind} disabled in settings).");
             return;
-        }
         _presence.NoteIfUnseen(message);
 
-        bool canShow = CanShowHud;
-        if (!canShow)
-            DevTestConfig.Trace("hud", $"Cannot show '{message.Text}' now (Visible={IsVisible}, Expanded={_expanded}, News={_newsActive}, BubbleHover={Bubble.IsMouseOver}).");
-
-        if (_hudQueue.Offer(message, canShow) is HudMessage now)
+        if (_hudQueue.Offer(message, CanShowHud) is HudMessage now)
             DisplayHud(now);
     }
 
     private void DisplayHud(HudMessage message)
     {
-        DevTestConfig.Trace("hud", $"Displaying HUD: '{message.Text}' Value='{message.Value}' Important={message.Important} Tag={message.Tag}");
         _hudTimer.Interval = TimeSpan.FromMilliseconds(message.DurationMs);
         if (message.Chime && _chimed.TryAdd(message, true) && ChimeAllowed)
             Chime.Play();

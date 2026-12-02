@@ -8,6 +8,26 @@ using Yata.Helpers;
 
 namespace Yata.Services;
 
+public enum MaximizedNotchBehavior
+{
+    Hide,
+    StepAside,
+    AlwaysShow
+}
+
+public enum NotchExpansionMode
+{
+    Hover,
+    Click,
+    Always
+}
+
+public enum NotchMouseMode
+{
+    Interactive,
+    ClickThroughWhenIdle
+}
+
 public sealed class StoreData
 {
     /// <summary>Format of data.json, for a migration some day. 0 = written before it existed.</summary>
@@ -50,6 +70,13 @@ public sealed class StoreData
         // The same limits as the settings window's steppers.
         var s = Settings;
         s.HoverDelayMs = Math.Clamp(s.HoverDelayMs, 0, 1000);
+        s.NotchOpacityPercent = Math.Clamp(s.NotchOpacityPercent, 30, 100);
+        if (!Enum.IsDefined(s.MaximizedBehavior))
+            s.MaximizedBehavior = MaximizedNotchBehavior.Hide;
+        if (!Enum.IsDefined(s.ExpansionMode))
+            s.ExpansionMode = NotchExpansionMode.Hover;
+        if (!Enum.IsDefined(s.MouseMode))
+            s.MouseMode = NotchMouseMode.Interactive;
         s.CalendarReminderMinutes = Math.Clamp(s.CalendarReminderMinutes, 0, 30);
         s.FocusMinutes = Math.Clamp(s.FocusMinutes, 5, 120);
         s.ShortBreakMinutes = Math.Clamp(s.ShortBreakMinutes, 1, 30);
@@ -60,7 +87,7 @@ public sealed class StoreData
         s.CompanionSleepMinutes = Math.Clamp(s.CompanionSleepMinutes, 2, 120);
         Water.GoalMl = Math.Clamp(Water.GoalMl, 500, 5000);
         Water.CupMl = Math.Clamp(Water.CupMl, 50, 1000);
-        Water.ReminderMinutes = Math.Clamp(Water.ReminderMinutes, 15, 240);
+        Water.ReminderMinutes = Math.Clamp(Water.ReminderMinutes, 1, 240);
 
         return JsonSerializer.Serialize(this) != before;
     }
@@ -83,6 +110,14 @@ public sealed class SettingsData
     /// <summary>"en" or "pt-BR" (see Lang); null follows the Windows language.</summary>
     public string? Language { get; set; }
     public bool HideInFullscreen { get; set; } = true;
+    /// <summary>Smart Notch behaviour when a maximized window overlaps the top-center screen area.</summary>
+    public MaximizedNotchBehavior MaximizedBehavior { get; set; } = MaximizedNotchBehavior.Hide;
+    /// <summary>How the notch expands: Hover, Click, or Always expanded.</summary>
+    public NotchExpansionMode ExpansionMode { get; set; } = NotchExpansionMode.Hover;
+    /// <summary>Notch opacity when collapsed/idle (30–100%).</summary>
+    public int NotchOpacityPercent { get; set; } = 100;
+    /// <summary>Whether the collapsed notch intercepts mouse clicks or lets them pass through when idle.</summary>
+    public NotchMouseMode MouseMode { get; set; } = NotchMouseMode.Interactive;
     /// <summary>Screen captures, recordings and screen sharing see through the notch (you still see it).</summary>
     public bool HideFromCapture { get; set; } = true;
     public int HoverDelayMs { get; set; } = 140;

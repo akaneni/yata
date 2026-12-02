@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- English: the default, used for every Windows language without its own file. -->
-  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
-  <resheader name="version"><value>2.0</value></resheader>
-  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0,
+      Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0,
+      Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
   <data name="Welcome_Title" xml:space="preserve"><value>Welcome to Yata</value></data>
   <data name="Welcome_Tip1" xml:space="preserve"><value>• Hover over the notch at the top of the screen to open it.</value></data>
   <data name="Welcome_Tip2" xml:space="preserve"><value>• Ctrl+Alt+Y opens and closes it from anywhere.</value></data>
@@ -368,4 +378,18 @@
   <data name="Undo_Action" xml:space="preserve"><value>Undo</value></data>
   <data name="Undo_TaskRemoved" xml:space="preserve"><value>Task removed</value></data>
   <data name="Undo_ShelfCleared" xml:space="preserve"><value>Shelf cleared</value></data>
+  <data name="Settings_MaximizedBehavior" xml:space="preserve"><value>When a window is maximized</value></data>
+  <data name="Settings_MaximizedBehaviorHint" xml:space="preserve"><value>Avoids covering browser tabs. Hover the very top edge of the screen to reveal the notch.</value></data>
+  <data name="Maximized_Hide" xml:space="preserve"><value>Hide</value></data>
+  <data name="Maximized_StepAside" xml:space="preserve"><value>Step aside</value></data>
+  <data name="Maximized_AlwaysShow" xml:space="preserve"><value>Always show</value></data>
+  <data name="Settings_ExpansionMode" xml:space="preserve"><value>Expansion</value></data>
+  <data name="Expansion_Hover" xml:space="preserve"><value>Hover</value></data>
+  <data name="Expansion_Click" xml:space="preserve"><value>Click</value></data>
+  <data name="Expansion_Always" xml:space="preserve"><value>Always</value></data>
+  <data name="Settings_NotchOpacity" xml:space="preserve"><value>Notch opacity</value></data>
+  <data name="Settings_MouseMode" xml:space="preserve"><value>Mouse interaction</value></data>
+  <data name="Settings_MouseModeHint" xml:space="preserve"><value>Click-through lets clicks pass to browser tabs while collapsed; hover the top edge to reveal.</value></data>
+  <data name="Mouse_Interactive" xml:space="preserve"><value>Interactive</value></data>
+  <data name="Mouse_ClickThroughIdle" xml:space="preserve"><value>Click-through when idle</value></data>
 </root>

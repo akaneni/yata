@@ -63,6 +63,9 @@
               MouseLeftButtonUp="OnNotchClick"
               AllowDrop="True" DragEnter="OnNotchDragOver" DragOver="OnNotchDragOver"
               DragLeave="OnNotchDragLeave" Drop="OnNotchDrop">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="NotchStepShift"/>
+            </Grid.RenderTransform>
 
             <views:SoftShadow x:Name="NotchShadow" HorizontalAlignment="Center" VerticalAlignment="Top"
                               BlurRadius="28" Depth="6" ShadowOpacity="0.45"/>
