@@ -343,6 +343,21 @@
                         <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right"
                                   IsChecked="{Binding Settings.UseArtworkAccent}"/>
                     </views:SettingRow>
+                    <Border Style="{StaticResource Divider}"/>
+                    <views:SettingRow Style="{StaticResource Row}">
+                        <StackPanel VerticalAlignment="Center" Margin="0,8">
+                            <TextBlock Text="{x:Static y:Strings.Settings_ShowNetworkSpeed}" Style="{StaticResource Label}"/>
+                            <TextBlock Text="{x:Static y:Strings.Settings_ShowNetworkSpeedHint}" Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right"
+                                  IsChecked="{Binding Settings.ShowNetworkSpeed}"/>
+                    </views:SettingRow>
+                    <Border Style="{StaticResource Divider}"/>
+                    <views:SettingRow Style="{StaticResource Row}">
+                        <TextBlock Text="{x:Static y:Strings.Settings_NetworkSpeedUnit}" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                        <Button x:Name="NetworkUnitButton" Style="{StaticResource PillButton}" HorizontalAlignment="Right"
+                                VerticalAlignment="Center" Click="OnNetworkUnitClick"/>
+                    </views:SettingRow>
                 </StackPanel>
             </Border>
 

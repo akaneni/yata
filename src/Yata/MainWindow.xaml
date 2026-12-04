@@ -74,6 +74,7 @@
             <Grid x:Name="ContentHost" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True">
 
                 <!-- Compact: clock when idle, art + title + equalizer while media is active -->
+                <!-- Compact: clock when idle, art + title + equalizer while media is active -->
                 <Grid x:Name="CompactView" Margin="12,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -88,7 +89,7 @@
                         </Border.Background>
                     </Border>
 
-                    <!-- Weather on the left when Pomodoro is active (or on the right when idle) -->
+                    <!-- Weather moves to Column 0 when sharing the notch with Pomodoro or Network Speed -->
                     <StackPanel x:Name="CompactWeather" Grid.Column="2" Orientation="Horizontal"
                                 VerticalAlignment="Center" Visibility="Collapsed">
                         <views:WeatherSprite x:Name="CompactWeatherIcon" PixelSize="1" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -107,24 +108,36 @@
                         </TextBlock>
                     </views:MarqueeText>
 
-                    <StackPanel x:Name="CompactTimer" Grid.Column="2" Orientation="Horizontal"
-                                VerticalAlignment="Center" Visibility="Collapsed">
-                        <TextBlock x:Name="CompactTimerGlyph" Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="12"
-                                   VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBlock x:Name="CompactTimerText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   Typography.NumeralAlignment="Tabular"/>
+                    <StackPanel x:Name="CompactRight" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel x:Name="CompactTimer" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock x:Name="CompactTimerGlyph" Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                       VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBlock x:Name="CompactTimerText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Typography.NumeralAlignment="Tabular"/>
+                        </StackPanel>
+
+                        <!-- Real-time network speed across all active adapters (click to cycle units) -->
+                        <StackPanel x:Name="CompactNetwork" Orientation="Vertical" Cursor="Hand"
+                                    Background="Transparent" VerticalAlignment="Center" Visibility="Collapsed"
+                                    MouseLeftButtonUp="OnNetworkSpeedClick" MouseRightButtonUp="OnNetworkSpeedClick">
+                            <TextBlock x:Name="CompactNetDownText" FontSize="9.5" LineHeight="11" FontWeight="SemiBold"
+                                       Typography.NumeralAlignment="Tabular" Text="↓ 0 B/s"/>
+                            <TextBlock x:Name="CompactNetUpText" FontSize="9.5" LineHeight="11"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       Typography.NumeralAlignment="Tabular" Text="↑ 0 B/s"/>
+                        </StackPanel>
+
+                        <!-- Yata nods along when you're away but the music plays on -->
+                        <views:RavenSprite x:Name="MusicRaven" PixelSize="1" VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+
+                        <!-- Pixel-art equalizer, like Yata: square bars stepping in whole pixel rows, built in code -->
+                        <StackPanel x:Name="Equalizer" Orientation="Horizontal" Height="14"
+                                    VerticalAlignment="Center" Visibility="Collapsed"
+                                    SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased"/>
                     </StackPanel>
-
-                    <!-- Yata nods along when you're away but the music plays on -->
-                    <views:RavenSprite x:Name="MusicRaven" Grid.Column="2" PixelSize="1" VerticalAlignment="Center"
-                                       Visibility="Collapsed"/>
-
-                    <!-- Pixel-art equalizer, like Yata: square bars stepping in whole pixel rows, built in code -->
-                    <StackPanel x:Name="Equalizer" Grid.Column="2" Orientation="Horizontal" Height="14"
-                                VerticalAlignment="Center" Visibility="Collapsed"
-                                SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased"/>
-                </Grid>
-                <!-- Camera (green) / microphone (orange) in use; the expanded header names the apps -->
+                </Grid>                <!-- Camera (green) / microphone (orange) in use; the expanded header names the apps -->
                 <StackPanel x:Name="PrivacyDots" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top"
                             Margin="14,13,0,0" Visibility="Collapsed" IsHitTestVisible="False">
                     <Ellipse x:Name="CameraDot" Width="6" Height="6" Fill="{DynamicResource CameraBrush}"/>

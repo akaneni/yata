@@ -57,7 +57,9 @@ public partial class SettingsWindow : Window
         ShowLanguage();
         ShowMonitor();
         ShowSmartNotch();
+        ShowNetworkUnit();
         ShowUpdate();
+
         Activated += (_, _) => ShowUpdate(); // A check may have finished meanwhile.
 
         // Switches and stepper buttons are all ButtonBase; by the time Click bubbles up here
@@ -112,7 +114,25 @@ public partial class SettingsWindow : Window
     }
 
     // ---- Sections -----------------------------------------------------------------------
+    private void ShowNetworkUnit() =>
+            NetworkUnitButton.Content = NetworkUnitLabel(_store.Settings.NetworkSpeedUnit);
 
+    private void OnNetworkUnitClick(object sender, RoutedEventArgs e) =>
+        ShowChoices(NetworkUnitButton, Enum.GetValues<NetworkSpeedUnitMode>(), NetworkUnitLabel,
+            unit => unit == _store.Settings.NetworkSpeedUnit, chosen =>
+            {
+                _store.Settings.NetworkSpeedUnit = chosen;
+                ShowNetworkUnit();
+            });
+
+    private static string NetworkUnitLabel(NetworkSpeedUnitMode unit) => unit switch
+    {
+        NetworkSpeedUnitMode.BytesAuto => Strings.NetUnit_BytesAuto,
+        NetworkSpeedUnitMode.BitsAuto => Strings.NetUnit_BitsAuto,
+        NetworkSpeedUnitMode.FixedMBs => Strings.NetUnit_FixedMBs,
+        NetworkSpeedUnitMode.FixedMbps => Strings.NetUnit_FixedMbps,
+        _ => Strings.NetUnit_BytesAuto,
+    };
     private readonly List<(TextBlock Title, RadioButton Item)> _sections = new();
     private bool _scrollingToSection;
     private bool _followingScroll;

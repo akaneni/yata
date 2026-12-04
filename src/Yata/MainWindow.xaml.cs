@@ -36,6 +36,9 @@ public partial class MainWindow : Window
     private static readonly Size CompactIdleTimer = new(250, 32);
     private static readonly Size CompactIdleWeather = new(220, 32);
     private static readonly Size CompactIdleTimerWeather = new(275, 32);
+    private static readonly Size CompactIdleNetwork = new(265, 32);
+    private static readonly Size CompactIdleTimerNetwork = new(335, 32);
+    private static readonly Size CompactIdleTimerWeatherNetwork = new(365, 32);
     private static readonly Size CompactMedia = new(260, 32);
     private static readonly Size CompactLyrics = new(380, 32);
     private static readonly Size CompactEvent = new(300, 32);
@@ -77,6 +80,7 @@ public partial class MainWindow : Window
     private readonly GoogleCalendar _calendar;
     private readonly GoogleTasks _googleTasks;
     private readonly WeatherService _weather;
+    private readonly NetworkSpeedService _networkSpeed = new();
     private readonly PresenceTracker _presence;
     private readonly DispatcherTimer _newsTimer = new() { Interval = TimeSpan.FromSeconds(9) };
     private readonly RavenAnimator _ambientRaven;
@@ -205,6 +209,7 @@ public partial class MainWindow : Window
         _weather = new WeatherService(_store);
         _weather.Message += ShowHud;
         _weather.Changed += () => Dispatcher.Post("weather", UpdateWeather);
+        _networkSpeed.Changed += () => Dispatcher.Post("network-speed", UpdateNetworkSpeed);
         WatchRefreshes();
         StartupTimings.Mark("services");
         TasksPage.KeyboardRequested += EnterKeyboardMode;
@@ -238,6 +243,7 @@ public partial class MainWindow : Window
 
         CompactView.LayoutUpdated += (_, _) => BalanceCompact();
         UpdateClock();
+        UpdateNetworkSpeed();
         if (Settings.ExpansionMode == NotchExpansionMode.Always)
             _expanded = true;
         UpdateTargets();
@@ -296,6 +302,7 @@ public partial class MainWindow : Window
         StartService("brightness", _brightness.Start);
         StartService("power", _power.Start);
         StartService("network", _network.Start);
+        StartService("network-speed", _networkSpeed.Start);
         StartService("privacy", _privacy.Start);
         StartService("water", _water.Start);
         StartService("tasks", _tasks.Start);
@@ -367,6 +374,7 @@ public partial class MainWindow : Window
         _brightness.Dispose();
         _power.Dispose();
         _network.Dispose();
+        _networkSpeed.Dispose();
         _keyboard.Dispose();
         _privacy.Dispose();
         _updates.Stop();
@@ -647,6 +655,7 @@ public partial class MainWindow : Window
 
         ApplyAccent();
         UpdateClock();
+        UpdateNetworkSpeed();
         PositionWindow();
         UpdateHotkey();
         ApplyCaptureExclusion();
@@ -855,16 +864,21 @@ public partial class MainWindow : Window
         bool hasLyrics = hasMedia && _lyrics != null;
         bool ambient = _ambientShown && _state?.IsPlaying != true;
         var weather = _weather.Current;
+        bool compactNetwork = Settings.ShowNetworkSpeed && !hasMedia && !_ambientShown && _upcomingText == null;
         bool compactWeather = weather != null && !hasMedia && _upcomingText == null;
-        bool weatherAndTimer = compactWeather && _focus.IsActive;
-        Grid.SetColumn(CompactWeather, weatherAndTimer ? 0 : 2);
+        bool weatherOnLeft = compactWeather && (_focus.IsActive || compactNetwork);
+        Grid.SetColumn(CompactWeather, weatherOnLeft ? 0 : 2);
+        CompactNetwork.Margin = new Thickness(_focus.IsActive && compactNetwork ? 8 : 0, 0, 0, 0);
 
         Size compact = hasLyrics ? CompactLyrics
                      : hasMedia ? CompactMedia
                      : ambient ? CompactAmbient
                      : _upcomingText != null ? EventCompact()
-                     : weatherAndTimer ? CompactIdleTimerWeather
+                     : (_focus.IsActive && compactWeather && compactNetwork) ? CompactIdleTimerWeatherNetwork
+                     : (_focus.IsActive && compactNetwork) ? CompactIdleTimerNetwork
+                     : (_focus.IsActive && compactWeather) ? CompactIdleTimerWeather
                      : _focus.IsActive ? CompactIdleTimer
+                     : compactNetwork ? CompactIdleNetwork
                      : compactWeather ? CompactIdleWeather
                      : CompactIdle;
         int dots = !PrivacyShown ? 0 : (_privacy.Current.Camera.Count > 0 ? 1 : 0) + (_privacy.Current.Microphone.Count > 0 ? 1 : 0);
@@ -912,6 +926,7 @@ public partial class MainWindow : Window
         ExpandedView.Width = expanded.Width;
         ExpandedView.Height = expanded.Height;
         CompactWeather.Visibility = compactWeather ? Visibility.Visible : Visibility.Collapsed;
+        CompactNetwork.Visibility = compactNetwork ? Visibility.Visible : Visibility.Collapsed;
         IdleWeather.Visibility = weather != null ? Visibility.Visible : Visibility.Collapsed;
         MediaPanel.Visibility = hasMedia ? Visibility.Visible : Visibility.Collapsed;
         IdlePanel.Visibility = hasMedia ? Visibility.Collapsed : Visibility.Visible;
@@ -957,11 +972,11 @@ public partial class MainWindow : Window
             left = Math.Max(left, CompactWeather.DesiredSize.Width + CompactWeather.Margin.Left + CompactWeather.Margin.Right);
 
         double right = 0;
-        foreach (var part in new FrameworkElement[] { CompactTimer, CompactWeather, MusicRaven, Equalizer })
-        {
-            if (part.Visibility == Visibility.Visible && Grid.GetColumn(part) == 2)
-                right = Math.Max(right, part.DesiredSize.Width + part.Margin.Left + part.Margin.Right);
-        }
+        if (CompactWeather.Visibility == Visibility.Visible && Grid.GetColumn(CompactWeather) == 2)
+            right = Math.Max(right, CompactWeather.DesiredSize.Width + CompactWeather.Margin.Left + CompactWeather.Margin.Right);
+        if (CompactRight.Visibility == Visibility.Visible && CompactRight.DesiredSize.Width > 0)
+            right = Math.Max(right, CompactRight.DesiredSize.Width + CompactRight.Margin.Left + CompactRight.Margin.Right);
+
         double side = Math.Max(left, right);
         var columns = CompactView.ColumnDefinitions;
         if (columns[0].MinWidth != side)
@@ -1137,6 +1152,29 @@ public partial class MainWindow : Window
         }
         geometry.Freeze();
         return geometry;
+    }
+
+    // ---- Network Speed --------------------------------------------------------------
+
+    private void UpdateNetworkSpeed()
+    {
+        var speed = _networkSpeed.Current;
+        var unit = Settings.NetworkSpeedUnit;
+        CompactNetDownText.Text = speed.FormatDownload(unit);
+        CompactNetUpText.Text = speed.FormatUpload(unit);
+        string adapters = speed.ActiveAdapters.Count > 0
+            ? string.Join(", ", speed.ActiveAdapters)
+            : "No active adapters";
+        CompactNetwork.ToolTip = $"{adapters}\n{CompactNetDownText.Text}  {CompactNetUpText.Text}";
+    }
+
+    private void OnNetworkSpeedClick(object sender, MouseButtonEventArgs e)
+    {
+        var modes = Enum.GetValues<NetworkSpeedUnitMode>();
+        int nextIndex = (Array.IndexOf(modes, Settings.NetworkSpeedUnit) + 1) % modes.Length;
+        Settings.NetworkSpeedUnit = modes[nextIndex];
+        _store.NotifySettingsChanged();
+        e.Handled = true;
     }
 
     // ---- Weather --------------------------------------------------------------------
