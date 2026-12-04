@@ -30,8 +30,14 @@ public partial class MainWindow : Window
     // Width of the concave "ears" that blend the notch into the top edge of the screen.
     private const double Ear = 10;
 
-    private enum NotchPage { Media, Agenda, Focus, Water, Tasks, Shelf }
+    private enum NotchPage { Media, Agenda, Focus, Water, Tasks, Shelf, Work }
 
+    private static readonly Size CompactIdleWork = new(260, 32);
+    private static readonly Size CompactIdleWorkWeather = new(290, 32);
+    private static readonly Size CompactIdleWorkNetwork = new(345, 32);
+    private static readonly Size CompactIdleWorkWeatherNetwork = new(375, 32);
+
+    private readonly WorkTracker _work;
     private static readonly Size CompactIdle = new(170, 32);
     private static readonly Size CompactIdleTimer = new(250, 32);
     private static readonly Size CompactIdleWeather = new(220, 32);
@@ -212,6 +218,16 @@ public partial class MainWindow : Window
         _networkSpeed.Changed += () => Dispatcher.Post("network-speed", UpdateNetworkSpeed);
         WatchRefreshes();
         StartupTimings.Mark("services");
+
+        // Work tracker: created before the first UpdateTargets() below, which reads _work.IsActive.
+        _work = new WorkTracker(_store);
+        _work.Message += ShowHud;
+        _work.Tick += () => Dispatcher.Post("work-compact", UpdateCompactWork);
+        _work.Changed += () => Dispatcher.Post("work-compact", () => { UpdateCompactWork(); UpdateTargets(); });
+        WorkPage.Attach(_work);
+        WorkPage.KeyboardRequested += EnterKeyboardMode;
+        WorkPage.KeyboardReleased += ExitKeyboardMode;
+
         TasksPage.KeyboardRequested += EnterKeyboardMode;
         TasksPage.KeyboardReleased += ExitKeyboardMode;
         Deactivated += OnDeactivated;
@@ -306,6 +322,7 @@ public partial class MainWindow : Window
         StartService("privacy", _privacy.Start);
         StartService("water", _water.Start);
         StartService("tasks", _tasks.Start);
+        StartService("work", _work.StartService);
         StartService("activities", StartActivities);
 
         if (!StartedWithWindows)
@@ -380,6 +397,7 @@ public partial class MainWindow : Window
         _updates.Stop();
         _water.Dispose();
         _tasks.Stop();
+        _work.Dispose();
         _calendar.Stop();
         _googleTasks.Stop();
         _weather.Dispose();
@@ -700,8 +718,10 @@ public partial class MainWindow : Window
     private void OnDeactivated(object? sender, EventArgs e)
     {
         TasksPage.EndTyping();
+        WorkPage.EndTyping();
         ExitKeyboardMode();
-        if (!NotchHost.IsMouseOver && Settings.ExpansionMode != NotchExpansionMode.Always)
+        if (!NotchHost.IsMouseOver && !TasksPage.HasDraft && !WorkPage.HasDraft &&
+            Settings.ExpansionMode != NotchExpansionMode.Always)
             ScheduleExpanded(false, 350);
     }
 
@@ -737,6 +757,7 @@ public partial class MainWindow : Window
             "agua" or "água" or "water" => TabWater,
             "tarefas" or "tasks" => TabTasks,
             "prateleira" or "shelf" => TabShelf,
+            "trabalho" or "work" => TabWork,
             _ => TabMedia,
         };
         tab.IsChecked = true;
@@ -752,7 +773,7 @@ public partial class MainWindow : Window
         SetPeeking(false);
         if (Settings.ExpansionMode == NotchExpansionMode.Always)
             return;
-        if (!_seeking && !TasksPage.HasDraft)
+        if (!_seeking && !TasksPage.HasDraft && !WorkPage.HasDraft)
             ScheduleExpanded(false, 350);
     }
 
@@ -760,7 +781,7 @@ public partial class MainWindow : Window
     {
         if (!_expanded || Settings.ExpansionMode == NotchExpansionMode.Always ||
             _dropHinting || _seeking || _hoverTimer.IsEnabled || DateTime.Now < _pinnedUntil ||
-            TasksPage.HasDraft || ShelfPage.IsDraggingOut || IsCursorOverNotch())
+            TasksPage.HasDraft || WorkPage.HasDraft || ShelfPage.IsDraggingOut || IsCursorOverNotch())
             return;
         ScheduleExpanded(false, 350);
     }
@@ -864,16 +885,22 @@ public partial class MainWindow : Window
         bool hasLyrics = hasMedia && _lyrics != null;
         bool ambient = _ambientShown && _state?.IsPlaying != true;
         var weather = _weather.Current;
+        bool compactWork = _work.IsActive && !hasMedia && !_ambientShown && _upcomingText == null;
         bool compactNetwork = Settings.ShowNetworkSpeed && !hasMedia && !_ambientShown && _upcomingText == null;
         bool compactWeather = weather != null && !hasMedia && _upcomingText == null;
-        bool weatherOnLeft = compactWeather && (_focus.IsActive || compactNetwork);
+        bool weatherOnLeft = compactWeather && (_focus.IsActive || compactNetwork || compactWork);
         Grid.SetColumn(CompactWeather, weatherOnLeft ? 0 : 2);
-        CompactNetwork.Margin = new Thickness(_focus.IsActive && compactNetwork ? 8 : 0, 0, 0, 0);
+        CompactWork.Margin = new Thickness(_focus.IsActive && compactWork ? 8 : 0, 0, 0, 0);
+        CompactNetwork.Margin = new Thickness((_focus.IsActive || compactWork) && compactNetwork ? 8 : 0, 0, 0, 0);
 
         Size compact = hasLyrics ? CompactLyrics
                      : hasMedia ? CompactMedia
                      : ambient ? CompactAmbient
                      : _upcomingText != null ? EventCompact()
+                     : (compactWork && compactWeather && compactNetwork) ? CompactIdleWorkWeatherNetwork
+                     : (compactWork && compactNetwork) ? CompactIdleWorkNetwork
+                     : (compactWork && compactWeather) ? CompactIdleWorkWeather
+                     : compactWork ? CompactIdleWork
                      : (_focus.IsActive && compactWeather && compactNetwork) ? CompactIdleTimerWeatherNetwork
                      : (_focus.IsActive && compactNetwork) ? CompactIdleTimerNetwork
                      : (_focus.IsActive && compactWeather) ? CompactIdleTimerWeather
@@ -887,7 +914,7 @@ public partial class MainWindow : Window
         CompactView.Margin = new Thickness(12 + privacyRoom, 0, 12 + privacyRoom, 0);
         Size expanded = _page switch
         {
-            NotchPage.Agenda or NotchPage.Tasks or NotchPage.Shelf => ExpandedTall,
+            NotchPage.Agenda or NotchPage.Tasks or NotchPage.Shelf or NotchPage.Work => ExpandedTall,
             NotchPage.Media when hasLyrics => ExpandedTall,
             _ => ExpandedShort,
         };
@@ -926,6 +953,7 @@ public partial class MainWindow : Window
         ExpandedView.Width = expanded.Width;
         ExpandedView.Height = expanded.Height;
         CompactWeather.Visibility = compactWeather ? Visibility.Visible : Visibility.Collapsed;
+        CompactWork.Visibility = compactWork ? Visibility.Visible : Visibility.Collapsed;
         CompactNetwork.Visibility = compactNetwork ? Visibility.Visible : Visibility.Collapsed;
         IdleWeather.Visibility = weather != null ? Visibility.Visible : Visibility.Collapsed;
         MediaPanel.Visibility = hasMedia ? Visibility.Visible : Visibility.Collapsed;
@@ -939,6 +967,7 @@ public partial class MainWindow : Window
         WaterPage.Visibility = _page == NotchPage.Water ? Visibility.Visible : Visibility.Hidden;
         TasksPage.Visibility = _page == NotchPage.Tasks ? Visibility.Visible : Visibility.Hidden;
         ShelfPage.Visibility = _page == NotchPage.Shelf ? Visibility.Visible : Visibility.Hidden;
+        WorkPage.Visibility = _page == NotchPage.Work ? Visibility.Visible : Visibility.Hidden;
 
         if (_expanded && _page == NotchPage.Media && !hasMedia)
             _idleRaven.Perch();
@@ -1233,5 +1262,34 @@ public partial class MainWindow : Window
         string date = now.ToString(Strings.Format_LongDate, Lang.Culture);
         HeaderDate.Text = char.ToUpper(date[0], Lang.Culture) + date[1..];
         UpdateBubble();
+    }
+
+    // ---- Work (compact pill) --------------------------------------------------------
+
+    private void UpdateCompactWork()
+    {
+        if (!_work.IsActive)
+            return;
+
+        CompactWorkText.Text = WorkTracker.FormatStopwatch(_work.Elapsed);
+        if (_work.SelectedProject is { } proj)
+        {
+            try
+            {
+                CompactWorkDot.Fill = (SolidColorBrush)new BrushConverter().ConvertFromString(proj.ColorHex)!;
+            }
+            catch
+            {
+                // Bad color hex from stored data: leave the dot's current fill.
+            }
+            CompactWork.ToolTip = $"{proj.DisplayName} · {CompactWorkText.Text}";
+        }
+    }
+
+    private void OnWorkPillClick(object sender, MouseButtonEventArgs e)
+    {
+        TabWork.IsChecked = true;
+        SetExpanded(true);
+        e.Handled = true;
     }
 }

@@ -117,6 +117,15 @@
                                        Typography.NumeralAlignment="Tabular"/>
                         </StackPanel>
 
+                        <StackPanel x:Name="CompactWork" Orientation="Horizontal" Cursor="Hand"
+                                    Background="Transparent" VerticalAlignment="Center" Visibility="Collapsed"
+                                    MouseLeftButtonUp="OnWorkPillClick">
+                            <Ellipse x:Name="CompactWorkDot" Width="7" Height="7" VerticalAlignment="Center"
+                                     Margin="0,0,5,0" Fill="#34C759"/>
+                            <TextBlock x:Name="CompactWorkText" FontSize="12" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                        </StackPanel>
+
                         <!-- Real-time network speed across all active adapters (click to cycle units) -->
                         <StackPanel x:Name="CompactNetwork" Orientation="Vertical" Cursor="Hand"
                                     Background="Transparent" VerticalAlignment="Center" Visibility="Collapsed"
@@ -280,6 +289,8 @@
                                          Content="&#xE9D5;" ToolTip="{x:Static y:Strings.Tab_Tasks}" Checked="OnTabChecked"/>
                             <RadioButton x:Name="TabShelf" Style="{StaticResource TabButton}" GroupName="Pages"
                                          Content="&#xE7B8;" ToolTip="{x:Static y:Strings.Tab_Shelf}" Checked="OnTabChecked"/>
+                                         <RadioButton x:Name="TabWork" Style="{StaticResource TabButton}" GroupName="Pages"
+                                         Content="&#xE821;" ToolTip="{x:Static y:Strings.Tab_Work}" Checked="OnTabChecked"/>
                             <Button Style="{StaticResource IconButton}" Width="28" Height="26" FontSize="13" Margin="6,0,0,0"
                                     Foreground="{DynamicResource TextSecondary}" Content="&#xE713;" ToolTip="{x:Static y:Strings.Tab_Settings}"
                                     Click="OnSettingsClick"/>
@@ -450,6 +461,7 @@
                     <views:WaterPage x:Name="WaterPage" Grid.Row="1" Visibility="Collapsed"/>
                     <views:ShelfPage x:Name="ShelfPage" Grid.Row="1" Visibility="Collapsed"/>
                     <views:TasksPage x:Name="TasksPage" Grid.Row="1" Visibility="Collapsed"/>
+                    <views:WorkPage x:Name="WorkPage" Grid.Row="1" Visibility="Collapsed"/>
                 </Grid>
             </Grid>
         </Grid>

@@ -38,14 +38,18 @@ public enum NetworkSpeedUnitMode
 
 public sealed class StoreData
 {
-    public const int CurrentSchema = 1;
+    /// <summary>Format of data.json, for migrations. 0 = written before it existed.</summary>
+    public const int CurrentSchema = 2;
     public int SchemaVersion { get; set; } = CurrentSchema;
 
     public SettingsData Settings { get; set; } = new();
     public WaterData Water { get; set; } = new();
     public FocusData Focus { get; set; } = new();
+    public FreelanceData Freelance { get; set; } = new();
     public List<TaskData> Tasks { get; set; } = new();
+    /// <summary>Google Tasks ids removed here while offline, still to be deleted in Google.</summary>
     public List<string> TaskDeletes { get; set; } = new();
+    /// <summary>Paths parked on the shelf (references only, files are never copied).</summary>
     public List<string> Shelf { get; set; } = new();
     public UpdateData Updates { get; set; } = new();
 
@@ -57,6 +61,7 @@ public sealed class StoreData
         Settings ??= new SettingsData();
         Water ??= new WaterData();
         Focus ??= new FocusData();
+        Freelance ??= new FreelanceData();
         Updates ??= new UpdateData();
         Tasks = (Tasks ?? new()).Where(t => t != null).ToList();
         foreach (var task in Tasks)
@@ -65,6 +70,7 @@ public sealed class StoreData
         Shelf = (Shelf ?? new()).Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
         Water.Days ??= new();
         Focus.Days ??= new();
+        Freelance.Normalize();
 
         var s = Settings;
         s.HoverDelayMs = Math.Clamp(s.HoverDelayMs, 0, 1000);
@@ -91,6 +97,81 @@ public sealed class StoreData
 
         return JsonSerializer.Serialize(this) != before;
     }
+}
+
+public sealed class FreelanceData
+{
+    public string CurrencySymbol { get; set; } = "$";
+    public int IdleThresholdMinutes { get; set; } = 5;
+    public Guid? SelectedProjectId { get; set; }
+    public List<FreelanceProject> Projects { get; set; } = new();
+    public List<WorkEntry> Entries { get; set; } = new();
+    public ActiveWorkSession? ActiveSession { get; set; }
+
+    internal void Normalize()
+    {
+        if (string.IsNullOrWhiteSpace(CurrencySymbol))
+            CurrencySymbol = "$";
+        CurrencySymbol = CurrencySymbol.Trim();
+        if (CurrencySymbol.Length > 4)
+            CurrencySymbol = CurrencySymbol[..4];
+
+        IdleThresholdMinutes = Math.Clamp(IdleThresholdMinutes, 1, 60);
+        Projects = (Projects ?? new()).Where(p => p != null).ToList();
+        foreach (var p in Projects)
+        {
+            p.ClientName ??= "";
+            p.ProjectName = string.IsNullOrWhiteSpace(p.ProjectName) ? "General" : p.ProjectName.Trim();
+            p.HourlyRate = Math.Max(0m, p.HourlyRate);
+            if (string.IsNullOrWhiteSpace(p.ColorHex))
+                p.ColorHex = "#34C759";
+        }
+
+        Entries = (Entries ?? new()).Where(e => e != null && e.DurationSeconds > 0).ToList();
+        foreach (var e in Entries)
+            e.Note ??= "";
+
+        if (ActiveSession != null && ActiveSession.AccumulatedSeconds < 0)
+            ActiveSession.AccumulatedSeconds = 0;
+    }
+}
+
+public sealed class FreelanceProject
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string ClientName { get; set; } = "";
+    public string ProjectName { get; set; } = "General";
+    public decimal HourlyRate { get; set; }
+    public string ColorHex { get; set; } = "#34C759";
+    public bool Archived { get; set; }
+
+    public string DisplayName => string.IsNullOrWhiteSpace(ClientName)
+        ? ProjectName
+        : $"{ClientName} · {ProjectName}";
+}
+
+public sealed class WorkEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ProjectId { get; set; }
+    public string ClientSnapshot { get; set; } = "";
+    public string ProjectSnapshot { get; set; } = "";
+    public string Note { get; set; } = "";
+    public DateTime StartLocal { get; set; }
+    public DateTime EndLocal { get; set; }
+    public int DurationSeconds { get; set; }
+    public decimal HourlyRateSnapshot { get; set; }
+    public bool Billable { get; set; } = true;
+}
+
+public sealed class ActiveWorkSession
+{
+    public Guid ProjectId { get; set; }
+    public string Note { get; set; } = "";
+    public DateTime SessionStartedLocal { get; set; }
+    public DateTime? SegmentStartedUtc { get; set; }
+    public double AccumulatedSeconds { get; set; }
+    public bool IsPaused { get; set; }
 }
 
 public sealed class UpdateData

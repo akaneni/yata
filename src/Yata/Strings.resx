@@ -399,5 +399,22 @@
   <data name="NetUnit_BitsAuto" xml:space="preserve"><value>Auto (bps - Gbps)</value></data>
   <data name="NetUnit_FixedMBs" xml:space="preserve"><value>MB/s</value></data>
   <data name="NetUnit_FixedMbps" xml:space="preserve"><value>Mbps</value></data>
+  <data name="Tab_Work" xml:space="preserve"><value>Freelance Work</value></data>
+  <data name="Work_NewProject" xml:space="preserve"><value>New client / project</value></data>
+  <data name="Work_NotePlaceholder" xml:space="preserve"><value>What are you working on?</value></data>
+  <data name="Work_Start" xml:space="preserve"><value>Start work timer</value></data>
+  <data name="Work_Pause" xml:space="preserve"><value>Pause work timer</value></data>
+  <data name="Work_Stop" xml:space="preserve"><value>Finish and log session</value></data>
+  <data name="Work_Started" xml:space="preserve"><value>Tracking started</value></data>
+  <data name="Work_Logged" xml:space="preserve"><value>Session logged</value></data>
+  <data name="Work_TodayTotal" xml:space="preserve"><value>Today: {0}</value></data>
+  <data name="Work_Manual" xml:space="preserve"><value>+ Manual</value></data>
+  <data name="Work_ManualEntryTitle" xml:space="preserve"><value>Log manual time (minutes &amp; note)</value></data>
+  <data name="Work_ExportCsv" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Work_EmptyToday" xml:space="preserve"><value>No freelance sessions logged today</value></data>
+  <data name="Work_IdlePrompt" xml:space="preserve"><value>Stepped away for {0} min during work</value></data>
+  <data name="Work_DiscardIdle" xml:space="preserve"><value>Discard</value></data>
+  <data name="Work_KeepIdle" xml:space="preserve"><value>Keep</value></data>
+  <data name="Work_RemoveProject" xml:space="preserve"><value>Remove client / project</value></data>
 
 </root>
