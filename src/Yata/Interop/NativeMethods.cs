@@ -9,6 +9,9 @@ internal static class NativeMethods
     public const int GWL_STYLE = -16;
     public const int GWL_EXSTYLE = -20;
     public const long WS_CAPTION = 0x00C00000;
+    public const long WS_POPUP = 0x80000000;
+    public const long WS_CHILD = 0x40000000;
+    public const long WS_EX_TRANSPARENT = 0x00000020;
     public const long WS_EX_TOOLWINDOW = 0x00000080;
     public const long WS_EX_NOACTIVATE = 0x08000000;
 
@@ -18,6 +21,7 @@ internal static class NativeMethods
     private static readonly IntPtr HWND_TOPMOST = new(-1);
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_NOOWNERZORDER = 0x0200;
 
@@ -33,6 +37,27 @@ internal static class NativeMethods
     // Windows 10 2004+: screen capture and sharing don't see the window.
     public const uint WDA_NONE = 0x0;
     public const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
+
+    // WinEvent hook constants for instant foreground/window-state tracking without polling.
+    public const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+    public const uint EVENT_SYSTEM_MOVESIZEEND = 0x000B;
+    public const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
+    public const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+    public const uint WINEVENT_SKIPOWNPROCESS = 0x0002;
+    public const int OBJID_WINDOW = 0;
+
+    public delegate void WinEventDelegate(
+        IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
+        int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr SetWinEventHook(
+        uint eventMin, uint eventMax, IntPtr hmodWinEventProc,
+        WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -89,6 +114,10 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindowVisible(IntPtr hWnd);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT
@@ -158,14 +187,25 @@ internal static class NativeMethods
 
     public static void AddExtendedStyle(IntPtr hwnd, long style)
     {
+        if (hwnd == IntPtr.Zero) return;
         long current = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(current | style));
     }
 
     public static void RemoveExtendedStyle(IntPtr hwnd, long style)
     {
+        if (hwnd == IntPtr.Zero) return;
         long current = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(current & ~style));
+    }
+
+    /// <summary>Toggles OS-level click-through (WS_EX_TRANSPARENT) without altering window position.</summary>
+    public static void SetClickThrough(IntPtr hwnd, bool enabled)
+    {
+        if (enabled)
+            AddExtendedStyle(hwnd, WS_EX_TRANSPARENT);
+        else
+            RemoveExtendedStyle(hwnd, WS_EX_TRANSPARENT);
     }
 
     public static void KeepTopmost(IntPtr hwnd)
@@ -178,8 +218,6 @@ internal static class NativeMethods
     {
         SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
-
-    private const uint SWP_NOZORDER = 0x0004;
 
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);

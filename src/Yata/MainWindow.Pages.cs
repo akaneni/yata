@@ -37,11 +37,12 @@ public partial class MainWindow
 
         var previous = _page;
         _page = sender == TabAgenda ? NotchPage.Agenda
-              : sender == TabFocus ? NotchPage.Focus
-              : sender == TabWater ? NotchPage.Water
-              : sender == TabTasks ? NotchPage.Tasks
-              : sender == TabShelf ? NotchPage.Shelf
-              : NotchPage.Media;
+      : sender == TabFocus ? NotchPage.Focus
+      : sender == TabWater ? NotchPage.Water
+      : sender == TabTasks ? NotchPage.Tasks
+      : sender == TabShelf ? NotchPage.Shelf
+      : sender == TabWork ? NotchPage.Work
+      : NotchPage.Media;
         TasksPage.EndTyping();
         UpdateTargets();
         UpdateTasksShown();

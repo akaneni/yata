@@ -1,0 +1,392 @@
+<UserControl x:Class="Yata.Views.WorkPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:y="clr-namespace:Yata">
+    <UserControl.Resources>
+        <Style x:Key="WorkPill" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" CornerRadius="9" Padding="10,5" Background="{DynamicResource SubtleFill}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverFill}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="WorkPrimaryPill" TargetType="Button">
+            <Setter Property="Foreground" Value="#111111"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" CornerRadius="9" Padding="11,5" Background="{DynamicResource AccentBrush}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProjectRowButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" CornerRadius="8" Padding="8,6" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverFill}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Full-height hit target + pre-activation focus handler for all WorkPage inputs -->
+        <Style x:Key="WorkTextBox" TargetType="TextBox">
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource SelectionHighlight}"/>
+            <Setter Property="Focusable" Value="True"/>
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnTextBoxMouseDown"/>
+            <EventSetter Event="GotKeyboardFocus" Handler="OnInputGotFocus"/>
+            <EventSetter Event="LostKeyboardFocus" Handler="OnInputLostFocus"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24,4,24,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Idle-away non-blocking banner -->
+        <Border x:Name="IdleBanner" Grid.Row="0" Margin="0,0,0,8" Padding="10,6" CornerRadius="10"
+                Background="{DynamicResource SubtleFill}" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="IdleBannerText" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Work_DiscardIdle}"
+                            Margin="6,0,0,0" Click="OnDiscardIdleClick"/>
+                    <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Work_KeepIdle}"
+                            Margin="6,0,0,0" Click="OnKeepIdleClick"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Client/Project picker + Task note + Start/Pause/Stop -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="ProjectPickerButton" Style="{StaticResource WorkPill}" MaxWidth="165"
+                        Click="OnProjectPickerClick">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="SelectedProjectDot" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center" Fill="#34C759"/>
+                        <TextBlock x:Name="SelectedProjectText" Text="Freelance · Client Work" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="9" Margin="6,1,0,0"
+                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11" Margin="4,0,0,0"
+                        Content="&#xE710;" ToolTip="{x:Static y:Strings.Work_NewProject}" Click="OnToggleNewProject"/>
+            </StackPanel>
+
+            <!-- Task note input -->
+            <Border Grid.Column="1" Height="30" Margin="8,0" CornerRadius="9" Background="{DynamicResource SubtleFill}">
+                <Grid>
+                    <TextBlock x:Name="NotePlaceholder" Margin="10,0" VerticalAlignment="Center" FontSize="12"
+                               IsHitTestVisible="False" Foreground="{DynamicResource TextPlaceholder}"
+                               Text="{x:Static y:Strings.Work_NotePlaceholder}"/>
+                    <TextBox x:Name="NoteBox" Style="{StaticResource WorkTextBox}" Padding="8,0" MaxLength="120"
+                             TextChanged="OnNoteChanged" KeyDown="OnNoteKeyDown"/>
+                </Grid>
+            </Border>
+
+            <!-- Start / Pause / Stop buttons -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="PlayPauseWorkButton" Style="{StaticResource PrimaryIconButton}"
+                        Width="32" Height="32" FontSize="13" Content="&#xF5B0;"
+                        ToolTip="{x:Static y:Strings.Work_Start}" Click="OnStartPauseClick"/>
+                <Button x:Name="StopWorkButton" Style="{StaticResource IconButton}"
+                        Width="30" Height="30" FontSize="11" Margin="6,0,0,0" Content="&#xE71A;"
+                        ToolTip="{x:Static y:Strings.Work_Stop}" Visibility="Collapsed" Click="OnStopClick"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Row 2: Live Stopwatch + Earnings + Manual Entry / CSV Export -->
+        <Grid Grid.Row="2" Margin="0,10,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="StopwatchText" Text="00:00:00" FontFamily="{StaticResource DisplayFont}"
+                           FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Typography.NumeralAlignment="Tabular"/>
+                <TextBlock x:Name="SessionEarnedText" Margin="10,2,0,0" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                           Typography.NumeralAlignment="Tabular" Visibility="Collapsed"/>
+                <TextBlock x:Name="TodaySummaryText" Margin="12,2,0,0" FontSize="12"
+                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                           Typography.NumeralAlignment="Tabular"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Work_Manual}"
+                        Margin="0,0,6,0" Click="OnToggleManualEntry"/>
+                <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Work_ExportCsv}"
+                        Click="OnExportCsvClick"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Row 3: Inline Drawers (Project Picker / New Project / Manual Entry) + Today's Session List -->
+        <Grid Grid.Row="3">
+            <!-- Inline Project Picker Drawer with Remove Option -->
+            <Border x:Name="ProjectPickerDrawer" CornerRadius="12" Padding="8" Background="{DynamicResource SurfaceBrush}"
+                    Visibility="Collapsed" Panel.ZIndex="3">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl x:Name="ProjectChoicesList" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Style="{StaticResource ProjectRowButton}" Click="OnProjectPicked">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="18"/>
+                                                    <ColumnDefinition Width="14"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                                           VerticalAlignment="Center" Visibility="{Binding CheckVisibility}"/>
+                                                <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{Binding DotBrush}"
+                                                         HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding RateLabel}" FontSize="11"
+                                                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                                           Typography.NumeralAlignment="Tabular"/>
+                                            </Grid>
+                                        </Button>
+                                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Width="24" Height="24" FontSize="9"
+                                                Margin="4,0,2,0" Content="&#xE711;"
+                                                ToolTip="{x:Static y:Strings.Work_RemoveProject}"
+                                                Visibility="{Binding RemoveVisibility}"
+                                                Click="OnRemoveProjectClick"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                        <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Work_NewProject}"
+                                Margin="0,0,6,0" Click="OnToggleNewProject"/>
+                        <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Common_Cancel}"
+                                Click="OnCancelDrawers"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Inline New Project Form -->
+            <Border x:Name="NewProjectDrawer" CornerRadius="12" Padding="12" Background="{DynamicResource SurfaceBrush}"
+                    Visibility="Collapsed" Panel.ZIndex="2">
+                <StackPanel>
+                    <TextBlock Text="{x:Static y:Strings.Work_NewProject}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Height="28" CornerRadius="8" Background="{DynamicResource SubtleFill}">
+                            <Grid>
+                                <TextBlock x:Name="ClientNamePlaceholder" Margin="10,0" VerticalAlignment="Center" FontSize="12"
+                                           IsHitTestVisible="False" Foreground="{DynamicResource TextPlaceholder}" Text="Client name"/>
+                                <TextBox x:Name="ClientNameBox" Style="{StaticResource WorkTextBox}" Padding="8,0"
+                                         TextChanged="OnDrawerTextChanged"/>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Column="2" Height="28" CornerRadius="8" Background="{DynamicResource SubtleFill}">
+                            <Grid>
+                                <TextBlock x:Name="ProjectNamePlaceholder" Margin="10,0" VerticalAlignment="Center" FontSize="12"
+                                           IsHitTestVisible="False" Foreground="{DynamicResource TextPlaceholder}" Text="Project name"/>
+                                <TextBox x:Name="ProjectNameBox" Style="{StaticResource WorkTextBox}" Padding="8,0"
+                                         TextChanged="OnDrawerTextChanged"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Height="28" CornerRadius="8" Background="{DynamicResource SubtleFill}">
+                            <TextBox x:Name="CurrencyBox" Style="{StaticResource WorkTextBox}" Padding="6,0"
+                                     TextAlignment="Center" MaxLength="4" ToolTip="Currency ($, ₹, €)"/>
+                        </Border>
+                        <Border Grid.Column="2" Height="28" CornerRadius="8" Background="{DynamicResource SubtleFill}">
+                            <Grid>
+                                <TextBlock x:Name="RatePlaceholder" Margin="10,0" VerticalAlignment="Center" FontSize="12"
+                                           IsHitTestVisible="False" Foreground="{DynamicResource TextPlaceholder}" Text="Rate / hr"/>
+                                <TextBox x:Name="RateBox" Style="{StaticResource WorkTextBox}" Padding="8,0"
+                                         TextChanged="OnDrawerTextChanged"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                            <RadioButton x:Name="ColorGreen" GroupName="ProjColor" Tag="#34C759" IsChecked="True" Margin="0,0,6,0" Cursor="Hand" Focusable="False">
+                                <Ellipse Width="14" Height="14" Fill="#34C759"/>
+                            </RadioButton>
+                            <RadioButton x:Name="ColorBlue" GroupName="ProjColor" Tag="#0A84FF" Margin="0,0,6,0" Cursor="Hand" Focusable="False">
+                                <Ellipse Width="14" Height="14" Fill="#0A84FF"/>
+                            </RadioButton>
+                            <RadioButton x:Name="ColorOrange" GroupName="ProjColor" Tag="#FF9F0A" Margin="0,0,6,0" Cursor="Hand" Focusable="False">
+                                <Ellipse Width="14" Height="14" Fill="#FF9F0A"/>
+                            </RadioButton>
+                            <RadioButton x:Name="ColorPurple" GroupName="ProjColor" Tag="#BF5AF2" Cursor="Hand" Focusable="False">
+                                <Ellipse Width="14" Height="14" Fill="#BF5AF2"/>
+                            </RadioButton>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                            <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Common_Cancel}"
+                                    Margin="0,0,6,0" Click="OnCancelDrawers"/>
+                            <Button Style="{StaticResource WorkPrimaryPill}" Content="{x:Static y:Strings.Tasks_Add}"
+                                    Click="OnSaveProjectClick"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Inline Manual Entry Form -->
+            <Border x:Name="ManualEntryDrawer" CornerRadius="12" Padding="12" Background="{DynamicResource SurfaceBrush}"
+                    Visibility="Collapsed" Panel.ZIndex="2">
+                <StackPanel>
+                    <TextBlock Text="{x:Static y:Strings.Work_ManualEntryTitle}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="85"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Height="28" CornerRadius="8" Background="{DynamicResource SubtleFill}">
+                            <TextBox x:Name="ManualMinutesBox" Style="{StaticResource WorkTextBox}" Padding="8,0"
+                                     Text="30" ToolTip="Minutes"/>
+                        </Border>
+                        <Border Grid.Column="2" Height="28" CornerRadius="8" Background="{DynamicResource SubtleFill}">
+                            <Grid>
+                                <TextBlock x:Name="ManualNotePlaceholder" Margin="10,0" VerticalAlignment="Center" FontSize="12"
+                                           IsHitTestVisible="False" Foreground="{DynamicResource TextPlaceholder}" Text="Task description"/>
+                                <TextBox x:Name="ManualNoteBox" Style="{StaticResource WorkTextBox}" Padding="8,0"
+                                         TextChanged="OnDrawerTextChanged"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                            <Button Style="{StaticResource WorkPill}" Content="{x:Static y:Strings.Common_Cancel}"
+                                    Margin="0,0,6,0" Click="OnCancelDrawers"/>
+                            <Button Style="{StaticResource WorkPrimaryPill}" Content="{x:Static y:Strings.Tasks_Add}"
+                                    Click="OnSaveManualClick"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Today's Logged Sessions -->
+            <Border CornerRadius="12" Background="{DynamicResource SubtleFill}" Padding="10,6">
+                <Grid>
+                    <TextBlock x:Name="EmptyLogText" Text="{x:Static y:Strings.Work_EmptyToday}" FontSize="12"
+                               Foreground="{DynamicResource TextHint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl x:Name="EntriesList" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="28">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="14"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="24"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Ellipse Width="7" Height="7" Fill="{Binding DotBrush}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ProjectLabel}" FontSize="12" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" MaxWidth="140" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding NoteLabel}" FontSize="12" Margin="8,0"
+                                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding TimeRange}" FontSize="11" Margin="0,0,10,0"
+                                                   Foreground="{DynamicResource TextHint}" VerticalAlignment="Center"
+                                                   Typography.NumeralAlignment="Tabular"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding DurationAndEarn}" FontSize="12" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                        <Button Grid.Column="5" Style="{StaticResource IconButton}" Width="22" Height="22" FontSize="9"
+                                                Content="&#xE711;" HorizontalAlignment="Right" Click="OnDeleteEntryClick"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

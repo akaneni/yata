@@ -1,28 +1,12 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using Yata.Helpers;
-using Yata.Interop;
 using Yata.Services;
 using Yata.Views;
 using Glyphs = Yata.Services.Glyphs;
-using MediaState = Yata.Services.MediaState;
 
 namespace Yata;
 
@@ -35,6 +19,9 @@ public partial class MainWindow
     private readonly ConditionalWeakTable<HudMessage, object> _chimed = new();
     // The notice's content plus padding: a long text with a bar needs more than the usual width.
     private double _hudWidth;
+
+    /// <summary>True when an important reminder (e.g., water or Pomodoro) is currently displaying.</summary>
+    private bool HasImportantHudActive => _hudActive && _hudQueue.Current?.Important == true;
 
     // Not while open, hidden (full screen) or busy with the "while you were away" news; nor with the
     // mouse on the bubble, where a notice would widen the notch under the cursor and open it.
@@ -49,6 +36,11 @@ public partial class MainWindow
 
     private void ShowHud(HudMessage message)
     {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Post("hud", () => ShowHud(message));
+            return;
+        }
         if (!Settings.Shows(message.Kind))
             return;
         _presence.NoteIfUnseen(message);
@@ -104,11 +96,30 @@ public partial class MainWindow
                 new DoubleAnimation(Math.Clamp(level, 0, 1) * HudBar.Width, TimeSpan.FromMilliseconds(120)));
         }
 
+        UpdateHudPersistentInfo();
         _hudWidth = MeasureHud() + 2 * HudPadding;
         _hudActive = true;
         _hudTimer.Stop();
         _hudTimer.Start();
         UpdateTargets();
+    }
+
+    /// <summary>Keeps persistent weather and Pomodoro countdown visible alongside HUD notices.</summary>
+    private void UpdateHudPersistentInfo()
+    {
+        bool showWeather = _weather.Current != null;
+        bool showTimer = _focus.IsActive;
+
+        HudWeather.Visibility = showWeather ? Visibility.Visible : Visibility.Collapsed;
+        HudTimer.Visibility = showTimer ? Visibility.Visible : Visibility.Collapsed;
+        if (showTimer)
+        {
+            var left = _focus.Remaining;
+            HudTimerText.Text = left.TotalHours >= 1
+                ? $"{(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00}"
+                : $"{left.Minutes:00}:{left.Seconds:00}";
+        }
+        HudPersistentInfo.Visibility = showWeather || showTimer ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
