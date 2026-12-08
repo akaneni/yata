@@ -88,6 +88,8 @@ public sealed class SettingsData
     public int HoverDelayMs { get; set; } = 140;
     /// <summary>The notch opens and closes without the spring's overshoot.</summary>
     public bool CalmMotion { get; set; }
+    /// <summary>The notch opens without waiting for the mouse to settle, and closes sooner.</summary>
+    public bool ResponsiveHover { get; set; }
     public bool UseArtworkAccent { get; set; } = true;
     /// <summary>Display the notch sits on (Windows device name); null follows the primary display.</summary>
     public string? Monitor { get; set; }
