@@ -163,6 +163,7 @@ public partial class MainWindow : Window
         _media.SourcesChanged += UpdatePlayerButtons;
 
         _hoverTimer.Tick += OnHoverTimer;
+        _clickThroughTimer.Tick += OnClickThroughTimer;
         _clockTimer.Tick += (_, _) =>
         {
             UpdateClock();
@@ -402,6 +403,8 @@ public partial class MainWindow : Window
             handled = true;
             return new IntPtr(NativeMethods.MA_NOACTIVATE);
         }
+        if (msg == NativeMethods.WM_MOUSEMOVE)
+            OnWindowMouseMove(); // Not handled: WPF still gets the move.
         if (msg == NativeMethods.WM_HOTKEY && wParam.ToInt32() is HotkeyId or JumpHotkeyId or MicHotkeyId)
         {
             handled = true;

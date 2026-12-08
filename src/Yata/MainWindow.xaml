@@ -9,7 +9,7 @@
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource TextPrimary}"
         UseLayoutRounding="True">
-    <Grid>
+    <Grid x:Name="Root">
         <!-- Everything outside NotchHost is fully transparent, so clicks pass through to the desktop.
              The window is resized in code (FitWindow) to the notch plus room for shadow and overshoot. -->
 
