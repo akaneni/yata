@@ -84,7 +84,7 @@ public partial class MainWindow
         e.Handled = true;
 
         if (!NotchHost.IsMouseOver)
-            ScheduleExpanded(false, 350);
+            ScheduleExpanded(false, CollapseDelayMs);
     }
 
     private void OnTrackLostCapture(object sender, MouseEventArgs e)

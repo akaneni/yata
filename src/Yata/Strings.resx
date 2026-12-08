@@ -45,6 +45,8 @@
   <data name="Settings_HideFromCapture" xml:space="preserve"><value>Hide from recordings and screen sharing</value></data>
   <data name="Settings_HideFromCaptureHint" xml:space="preserve"><value>People watching your screen in a call or recording don't see the notch. You still do.</value></data>
   <data name="Settings_HoverDelay" xml:space="preserve"><value>Open on hover after</value></data>
+  <data name="Settings_ResponsiveHover" xml:space="preserve"><value>Responsive hover</value></data>
+  <data name="Settings_ResponsiveHoverHint" xml:space="preserve"><value>Opens without waiting for the mouse to settle, and closes sooner. Opens more easily by accident.</value></data>
   <data name="Settings_CalmMotion" xml:space="preserve"><value>Calm motion</value></data>
   <data name="Settings_CalmMotionHint" xml:space="preserve"><value>The notch opens and closes without the spring's bounce.</value></data>
   <data name="Settings_Accent" xml:space="preserve"><value>Album art color as accent</value></data>

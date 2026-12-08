@@ -113,6 +113,9 @@ public partial class MainWindow : Window
     // Where the mouse was when the hover wait (re)started; it must stay about here to open the notch.
     private Point _hoverFrom;
     private const double HoverRestDistance = 8;
+    // How long the notch waits after the mouse leaves before closing: forgives a mouse that slips off
+    // the edge. Responsive hover closes sooner.
+    private int CollapseDelayMs => Settings.ResponsiveHover ? 120 : 350;
     private bool _peeking;
     private bool _animating;
     // --timings: note when the first frame of an opening is drawn (how fast the notch responds).
@@ -601,7 +604,7 @@ public partial class MainWindow : Window
         TasksPage.EndTyping();
         ExitKeyboardMode();
         if (!NotchHost.IsMouseOver)
-            ScheduleExpanded(false, 350);
+            ScheduleExpanded(false, CollapseDelayMs);
     }
 
     // ---- Hover / expand -------------------------------------------------------------
@@ -656,7 +659,7 @@ public partial class MainWindow : Window
     {
         SetPeeking(false);
         if (!_seeking && !TasksPage.HasDraft)
-            ScheduleExpanded(false, 350);
+            ScheduleExpanded(false, CollapseDelayMs);
     }
 
     /// <summary>
@@ -668,7 +671,7 @@ public partial class MainWindow : Window
         if (!_expanded || _dropHinting || _seeking || _hoverTimer.IsEnabled || DateTime.Now < _pinnedUntil ||
             TasksPage.HasDraft || ShelfPage.IsDraggingOut || IsCursorOverNotch())
             return;
-        ScheduleExpanded(false, 350);
+        ScheduleExpanded(false, CollapseDelayMs);
     }
 
     private bool IsCursorOverNotch()
@@ -708,8 +711,9 @@ public partial class MainWindow : Window
                 return; // Crossed the notch on the way to the bubble: not a reason to open.
             // Opens when the mouse rests on the notch, not while it's passing over it (on its way
             // to the bubble, or across the top of the screen): still moving, the wait starts again.
+            // Responsive hover opens as soon as the delay is up, even while the mouse is still moving.
             var now = Mouse.GetPosition(this);
-            if ((now - _hoverFrom).Length > HoverRestDistance)
+            if (!Settings.ResponsiveHover && (now - _hoverFrom).Length > HoverRestDistance)
             {
                 _hoverFrom = now;
                 _hoverTimer.Start();
@@ -852,10 +856,10 @@ public partial class MainWindow : Window
     {
         var (stiffness, damping) = (_expanded, Settings.CalmMotion) switch
         {
-            (true, false) => (380.0, 0.72),
-            (true, true) => (420.0, 1.0),
-            (false, false) => (520.0, 0.86),
-            (false, true) => (600.0, 1.0),
+            (true, false) => (620.0, 0.78),
+            (true, true) => (700.0, 1.0),
+            (false, false) => (820.0, 0.9),
+            (false, true) => (900.0, 1.0),
         };
         foreach (var spring in new[] { _width, _height, _radius, _expand })
         {
@@ -966,14 +970,17 @@ public partial class MainWindow : Window
             StartupTimings.Mark("expand-frame");
         }
         var now = ((RenderingEventArgs)e).RenderingTime;
-        if (_lastFrame == TimeSpan.Zero)
+        bool firstFrame = _lastFrame == TimeSpan.Zero;
+        if (firstFrame)
         {
             _lastFrame = now;
-            return;
+            // With animations off the notch snaps into place, so there's no previous frame to wait for.
+            if (!Motion.Reduced)
+                return;
         }
 
         double dt = Math.Min((now - _lastFrame).TotalSeconds, 0.05);
-        if (dt <= 0)
+        if (dt <= 0 && !firstFrame)
             return; // Rendering can fire more than once per frame.
         _lastFrame = now;
         long workStart = FrameTimings.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
