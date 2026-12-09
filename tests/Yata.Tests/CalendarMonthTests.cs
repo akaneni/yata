@@ -1,10 +1,11 @@
+using System.Globalization;
 using System.Linq;
 using Yata.Services;
 using Yata.Views;
 
 namespace Yata.Tests;
 
-/// <summary>Fork: the Agenda's month grid.</summary>
+/// <summary>The Agenda's month grid.</summary>
 public class CalendarMonthTests
 {
     [Fact]
@@ -23,11 +24,56 @@ public class CalendarMonthTests
         Assert.Equal(new DateTime(2026, 11, 29), days[0]);
     }
 
+    [Theory]
+    [InlineData("en-US", DayOfWeek.Sunday)]
+    [InlineData("pt-BR", DayOfWeek.Sunday)]
+    [InlineData("en-GB", DayOfWeek.Monday)]
+    [InlineData("de-DE", DayOfWeek.Monday)]
+    public void Week_starts_on_the_culture_first_day(string name, DayOfWeek first)
+    {
+        var culture = CultureInfo.GetCultureInfo(name);
+        Assert.Equal(first, CalendarMonth.FirstDay(culture));
+        Assert.Equal(first, CalendarMonth.Days(new DateTime(2026, 12, 1), culture)[0].DayOfWeek);
+    }
+
+    [Fact]
+    public void Sunday_first_culture_starts_december_2026_on_29_november()
+    {
+        var days = CalendarMonth.Days(new DateTime(2026, 12, 1), CultureInfo.GetCultureInfo("en-US"));
+        Assert.Equal(new DateTime(2026, 11, 29), days[0]);
+        Assert.Equal(new DateTime(2027, 1, 9), days[^1]);
+    }
+
+    [Fact]
+    public void Monday_first_culture_starts_december_2026_on_30_november()
+    {
+        var days = CalendarMonth.Days(new DateTime(2026, 12, 1), CultureInfo.GetCultureInfo("de-DE"));
+        Assert.Equal(new DateTime(2026, 11, 30), days[0]);
+    }
+
+    [Fact]
+    public void Culture_follows_a_custom_first_day()
+    {
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+        culture.DateTimeFormat.FirstDayOfWeek = DayOfWeek.Saturday;
+        Assert.Equal(new DateTime(2026, 11, 28), CalendarMonth.Days(new DateTime(2026, 12, 1), culture)[0]);
+    }
+
     [Fact]
     public void Month_starting_on_first_weekday_begins_on_the_1st()
     {
         // 1 February 2027 is a Monday.
         Assert.Equal(new DateTime(2027, 2, 1), CalendarMonth.Days(new DateTime(2027, 2, 1), DayOfWeek.Monday)[0]);
+    }
+
+    [Fact]
+    public void Month_grid_is_off_by_default_and_survives_a_save()
+    {
+        Assert.False(new SettingsData().AgendaMonthGrid); // The plain list stays for whoever had it.
+        var data = new StoreData();
+        data.Settings.AgendaMonthGrid = true;
+        var back = System.Text.Json.JsonSerializer.Deserialize<StoreData>(System.Text.Json.JsonSerializer.Serialize(data))!;
+        Assert.True(back.Settings.AgendaMonthGrid);
     }
 
     [Fact]

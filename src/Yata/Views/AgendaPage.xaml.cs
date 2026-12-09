@@ -27,8 +27,9 @@ public partial class AgendaPage : UserControl
     // "Ongoing" and "past" drift with the clock, so the list is rebuilt while it's on screen.
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(30) };
     private GoogleCalendar? _calendar;
+    private AppStore? _store;
 
-    // Fork: the month grid. _month is the 1st of the month shown; _selected the day listed on the right.
+    // The month grid. _month is the 1st of the month shown; _selected the day listed on the right.
     private DateTime _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
     private DateTime _selected = DateTime.Today;
     private DateTime _today = DateTime.Today;
@@ -54,15 +55,32 @@ public partial class AgendaPage : UserControl
         };
     }
 
-    public void Attach(GoogleCalendar calendar)
+    public void Attach(GoogleCalendar calendar, AppStore store)
     {
         _calendar = calendar;
+        _store = store;
         calendar.Changed += () =>
         {
             _months.Clear();
             Refresh();
         };
         BuildWeekdays();
+        Refresh();
+    }
+
+    /// <summary>Month grid on the left, or only the list; the last choice is kept in the settings.</summary>
+    public bool ShowsMonth => _store?.Settings.AgendaMonthGrid == true;
+
+    /// <summary>The header's grid/list button.</summary>
+    public void ToggleView()
+    {
+        if (_store == null)
+            return;
+        _store.Settings.AgendaMonthGrid = !_store.Settings.AgendaMonthGrid;
+        _store.SaveSoon();
+        // Either way, back to today: the list has no selected day.
+        _selected = _today;
+        _month = FirstOf(_today);
         Refresh();
     }
 
@@ -81,17 +99,18 @@ public partial class AgendaPage : UserControl
             _today = now.Date;
         }
 
-        // Signed out or connecting: only the message, centered across the whole page.
-        MonthPanel.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
-        MonthColumn.Width = connected ? new GridLength(212) : new GridLength(0);
-        GapColumn.Width = connected ? new GridLength(12) : new GridLength(0);
-        if (connected)
+        // Signed out, connecting or list view: no month, and the message centered across the whole page.
+        bool grid = connected && ShowsMonth;
+        MonthPanel.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
+        MonthColumn.Width = grid ? new GridLength(212) : new GridLength(0);
+        GapColumn.Width = grid ? new GridLength(12) : new GridLength(0);
+        if (grid)
             BuildMonth();
 
         List<AgendaRow> rows;
         if (!connected)
             rows = new List<AgendaRow>();
-        else if (_selected == _today)
+        else if (!grid || _selected == _today)
             rows = BuildRows(_calendar.Events, now); // Today: what's left today, then the days after.
         else
             rows = BuildDayRows(EventsFor(_selected) ?? Array.Empty<CalendarEvent>(), _selected, now);
@@ -103,7 +122,7 @@ public partial class AgendaPage : UserControl
             ShowEmpty(now);
     }
 
-    // ---- Month grid (fork) ------------------------------------------------------------
+    // ---- Month grid ---------------------------------------------------------------------
 
     private static DateTime FirstOf(DateTime day) => new(day.Year, day.Month, 1);
 
@@ -132,7 +151,8 @@ public partial class AgendaPage : UserControl
             Refresh();
     }
 
-    private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+    // The week starts where Windows' regional format says, not where the app's language would.
+    private static DayOfWeek FirstDayOfWeek => CalendarMonth.FirstDay(CultureInfo.CurrentCulture);
 
     private void BuildWeekdays()
     {
@@ -292,7 +312,7 @@ public partial class AgendaPage : UserControl
             CalendarStatus.NeedsReconnect => (_calendar.Error ?? Strings.Agenda_ConnectAgain, Strings.Google_Reconnect, RavenFrame.Perch),
             CalendarStatus.SignedOut => (_calendar.Error ?? Strings.Agenda_SignedOut, Strings.Agenda_Connect, RavenFrame.Perch),
             _ when _calendar.Error != null => (_calendar.Error, null, RavenFrame.Perch),
-            _ when _selected != _today => (string.Format(Lang.Culture, Strings.Agenda_NothingOn, _selected), (string?)null, RavenFrame.Sleep),
+            _ when ShowsMonth && _selected != _today => (string.Format(Lang.Culture, Strings.Agenda_NothingOn, _selected), (string?)null, RavenFrame.Sleep),
             _ => (now.Hour >= 18 ? Strings.Agenda_NothingLeft : Strings.Agenda_Free, (string?)null, RavenFrame.Sleep),
         };
 

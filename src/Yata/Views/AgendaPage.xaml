@@ -10,7 +10,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Fork: the month, like the Windows calendar flyout. A dot marks days with events; a click lists that day. -->
+        <!-- Month grid (toggled from the header), like the Windows calendar flyout. A dot marks days with events; a click lists that day. -->
         <Grid x:Name="MonthPanel" Visibility="Collapsed" Background="#00000000" MouseWheel="OnMonthWheel">
             <Grid.RowDefinitions>
                 <RowDefinition Height="28"/>

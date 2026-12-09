@@ -15,14 +15,14 @@ namespace Yata.Services;
 public enum CalendarStatus { NotConfigured, SignedOut, Connecting, Connected, NeedsReconnect }
 
 /// <summary>
-/// This month's and next month's events (fork; upstream: today and tomorrow) from Google Calendar (read-only), refreshed every few minutes,
+/// This month's and next month's events from Google Calendar (read-only), refreshed every few minutes,
 /// with notices before and when each one starts. Events are kept in memory only.
 /// </summary>
 public sealed class GoogleCalendar
 {
     private const string Api = "https://www.googleapis.com/calendar/v3/";
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(5);
-    /// <summary>Fork: the regular fetch covers this month and the next (other months load when shown).</summary>
+    /// <summary>The regular fetch covers this month and the next (other months load when shown).</summary>
     public const int MonthsFetched = 2;
     // After a failure, try again sooner than the normal cadence but without hammering.
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
@@ -277,7 +277,7 @@ public sealed class GoogleCalendar
     }
 
     /// <summary>
-    /// Fork: one month outside the regular span, for browsing the month grid. Not kept here and not
+    /// One month outside the regular span, for browsing the month grid. Not kept here and not
     /// used for reminders; null when it couldn't be read (offline, signed out).
     /// </summary>
     public async Task<IReadOnlyList<CalendarEvent>?> FetchMonthAsync(DateTime month)

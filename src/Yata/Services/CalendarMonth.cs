@@ -1,12 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Yata.Services;
 
-/// <summary>Fork: the month grid's arithmetic, apart from the view so it can be tested.</summary>
+/// <summary>The Agenda month grid's arithmetic, apart from the view so it can be tested.</summary>
 public static class CalendarMonth
 {
     public const int Cells = 42; // Six weeks: every month fits, and the grid never changes height.
+
+    /// <summary>The week's first day as the culture has it (Sunday in en-US and pt-BR, Monday in most of Europe).</summary>
+    public static DayOfWeek FirstDay(CultureInfo culture) => culture.DateTimeFormat.FirstDayOfWeek;
+
+    /// <summary>The 42 days shown for a month, starting on the culture's first day of the week.</summary>
+    public static DateTime[] Days(DateTime month, CultureInfo culture) => Days(month, FirstDay(culture));
 
     /// <summary>The 42 days shown for a month, starting on the week's first day.</summary>
     public static DateTime[] Days(DateTime month, DayOfWeek firstDay)
