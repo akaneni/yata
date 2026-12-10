@@ -2,6 +2,21 @@
 
 What changed in each version of Yata. The full notes (installing, checking the file and known limitations) are on [GitHub releases](https://github.com/akaneni/yata/releases), in Portuguese.
 
+## 0.9.0 — 2026-12-10
+
+- **Month view in the Agenda.** The button next to ↻ switches between the list and a month grid, with a dot on the days that have events. Click a day to see its events, and use the arrows or the mouse wheel to change month. Yata remembers which view you picked.
+- **More days in the list.** The Agenda now goes day by day to the end of next month, instead of only today and tomorrow. Other months are read only when you browse to them. Still read-only, and kept in memory only; the [privacy policy](https://getyata.app/privacy) has the details.
+- **Quicker open and close.** The notch settles in about 60% of the time, still with a slight bounce.
+- **Responsive hover.** For those who want it quicker still: the notch opens without waiting for the mouse to settle, and closes sooner. Off by default; turn it on in **Settings**, below "Open on hover after".
+- **Fixes:**
+  - clicks just below the notch now reach the window underneath, such as a browser tab;
+  - an all-day event on another day no longer shows up as if it were today;
+  - with animations off, the notch opens without a frame of delay.
+
+Thanks to [flickzman](https://github.com/flickzman), who suggested and built the month view and the quicker notch.
+
+[Full notes](https://github.com/akaneni/yata/releases/tag/v0.9.0)
+
 ## 0.8.0 — 2026-11-05
 
 - **Mute the microphone with Ctrl+Alt+M.** Mutes the microphone in Windows itself, so every app hears silence (Teams, Meet, Discord, game chat), even with the notch hidden. Off by default; turn it on in **Settings**, right below Ctrl+Alt+Y. Wherever the mute comes from (the shortcut, the keyboard key or Windows), Yata shows "Microphone muted" and the microphone dot turns hollow.
