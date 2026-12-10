@@ -59,6 +59,9 @@ public sealed class RavenAnimator
 
     public Mode Current => _mode;
 
+    /// <summary>Asleep, it just breathed in or out: the moment to change anything that moves along.</summary>
+    public event Action? Breathed;
+
     /// <summary>Sits and fidgets: blinks, glances back, preens; now and then looks up, stretches or hops.</summary>
     public void Perch()
     {
@@ -164,6 +167,7 @@ public sealed class RavenAnimator
                 bool inhale = _sprite.Frame == RavenFrame.Sleep;
                 _sprite.Frame = inhale ? RavenFrame.SleepIn : RavenFrame.Sleep;
                 _timer.Interval = inhale ? BreathIn : BreathOut;
+                Breathed?.Invoke();
                 break;
             case Mode.Nodding:
                 _sprite.Frame = ++_step % 2 == 0 ? RavenFrame.Perch : RavenFrame.Nod;
