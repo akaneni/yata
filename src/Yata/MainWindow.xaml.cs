@@ -211,7 +211,7 @@ public partial class MainWindow : Window
         _googleTasks = new GoogleTasks(_store, _google, _tasks);
         _calendar.Message += ShowHud;
         _calendar.Changed += UpdateClock;
-        AgendaPage.Attach(_calendar);
+        AgendaPage.Attach(_calendar, _store);
         FocusPage.Attach(_focus, _focusLog, _tasks, _calendar);
         _weather = new WeatherService(_store);
         _weather.Message += ShowHud;

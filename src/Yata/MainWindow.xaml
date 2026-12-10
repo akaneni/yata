@@ -226,6 +226,9 @@
                                     <RotateTransform x:Name="RefreshSpin"/>
                                 </Button.RenderTransform>
                             </Button>
+                            <!-- Agenda: month grid or plain list (the choice is remembered) -->
+                            <Button x:Name="AgendaViewButton" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12"
+                                    Foreground="{DynamicResource TextSecondary}" Visibility="Collapsed" Click="OnAgendaViewClick"/>
                         </StackPanel>
                         <Grid x:Name="TabStrip" HorizontalAlignment="Right">
                         <!-- Selection pill that glides to the chosen tab -->

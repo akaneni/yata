@@ -15,13 +15,15 @@ namespace Yata.Services;
 public enum CalendarStatus { NotConfigured, SignedOut, Connecting, Connected, NeedsReconnect }
 
 /// <summary>
-/// Today's and tomorrow's events from Google Calendar (read-only), refreshed every few minutes,
+/// This month's and next month's events from Google Calendar (read-only), refreshed every few minutes,
 /// with notices before and when each one starts. Events are kept in memory only.
 /// </summary>
 public sealed class GoogleCalendar
 {
     private const string Api = "https://www.googleapis.com/calendar/v3/";
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(5);
+    /// <summary>The regular fetch covers this month and the next (other months load when shown).</summary>
+    public const int MonthsFetched = 2;
     // After a failure, try again sooner than the normal cadence but without hammering.
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
 
@@ -182,9 +184,10 @@ public sealed class GoogleCalendar
         {
             var calendars = await FetchCalendarsAsync();
             var today = DateTime.Today;
+            var (from, to) = RangeFor(today);
             var events = new List<CalendarEvent>();
             foreach (var calendar in calendars.Where(IsIncluded))
-                events.AddRange(await FetchEventsAsync(calendar.Id, today, today.AddDays(2)));
+                events.AddRange(await FetchEventsAsync(calendar.Id, from, to));
 
             if (Status != CalendarStatus.Connected)
                 return; // Disconnected while fetching.
@@ -259,19 +262,66 @@ public sealed class GoogleCalendar
         return list.OrderByDescending(c => c.Primary).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
+    /// <summary>The regular fetch's span: from the 1st of this month to the end of the next.</summary>
+    public static (DateTime From, DateTime To) RangeFor(DateTime today)
+    {
+        var first = new DateTime(today.Year, today.Month, 1);
+        return (first, first.AddMonths(MonthsFetched));
+    }
+
+    /// <summary>True when <see cref="Events"/> already holds this whole month.</summary>
+    public bool Covers(DateTime month)
+    {
+        var (from, to) = RangeFor(_fetchedDay == default ? DateTime.Today : _fetchedDay);
+        return month >= from && month.AddMonths(1) <= to;
+    }
+
+    /// <summary>
+    /// One month outside the regular span, for browsing the month grid. Not kept here and not
+    /// used for reminders; null when it couldn't be read (offline, signed out).
+    /// </summary>
+    public async Task<IReadOnlyList<CalendarEvent>?> FetchMonthAsync(DateTime month)
+    {
+        if (_simulated)
+            return Array.Empty<CalendarEvent>(); // The demo calendar has nothing outside its range.
+        if (Status != CalendarStatus.Connected)
+            return null;
+        try
+        {
+            var events = new List<CalendarEvent>();
+            foreach (var calendar in Calendars.Where(IsIncluded))
+                events.AddRange(await FetchEventsAsync(calendar.Id, month, month.AddMonths(1)));
+            return events.GroupBy(e => e.Key).Select(g => g.First()).OrderBy(e => e.Start).ThenBy(e => e.Title).ToList();
+        }
+        catch (Exception ex) when (ex is GoogleAuthException or GoogleApiException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            Log.Warn("calendar", "Falha ao buscar um mês", ex);
+            return null;
+        }
+    }
+
     private async Task<List<CalendarEvent>> FetchEventsAsync(string calendarId, DateTime from, DateTime to)
     {
         string query =
-            $"calendars/{Uri.EscapeDataString(calendarId)}/events?singleEvents=true&orderBy=startTime&maxResults=100" +
+            $"calendars/{Uri.EscapeDataString(calendarId)}/events?singleEvents=true&orderBy=startTime&maxResults=250" +
             $"&timeMin={Uri.EscapeDataString(Rfc3339(from))}&timeMax={Uri.EscapeDataString(Rfc3339(to))}" +
-            "&fields=items(id,iCalUID,status,eventType,summary,start,end,hangoutLink,location,description," +
+            "&fields=nextPageToken,items(id,iCalUID,status,eventType,summary,start,end,hangoutLink,location,description," +
             "conferenceData(entryPoints(entryPointType,uri)),attendees(self,responseStatus))";
         try
         {
-            using var json = await GetJsonAsync(query);
             var events = new List<CalendarEvent>();
-            if (json.RootElement.TryGetProperty("items", out var items))
-                events.AddRange(items.EnumerateArray().Select(CalendarEvents.Parse).OfType<CalendarEvent>());
+            string? page = null;
+            // Two months of a busy calendar can pass 250 events. A safety cap: 10 pages is 2,500.
+            for (int i = 0; i < 10; i++)
+            {
+                string url = page == null ? query : query + "&pageToken=" + Uri.EscapeDataString(page);
+                using var json = await GetJsonAsync(url);
+                if (json.RootElement.TryGetProperty("items", out var items))
+                    events.AddRange(items.EnumerateArray().Select(CalendarEvents.Parse).OfType<CalendarEvent>());
+                page = Str(json.RootElement, "nextPageToken");
+                if (page == null)
+                    break;
+            }
             return events;
         }
         catch (GoogleApiException ex) when (!ex.ApiDisabled && ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)

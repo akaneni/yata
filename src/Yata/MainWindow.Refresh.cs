@@ -52,6 +52,7 @@ public partial class MainWindow
         bool agenda = _page == NotchPage.Agenda && _calendar.Status == CalendarStatus.Connected;
         bool tasks = _page == NotchPage.Tasks && _googleTasks.IsOn;
         RefreshButton.Visibility = agenda || tasks ? Visibility.Visible : Visibility.Collapsed;
+        UpdateAgendaViewButton(agenda);
 
         bool busy = (agenda && _calendar.IsFetching) || (tasks && _googleTasks.IsSyncing);
         RefreshButton.IsEnabled = !busy;
@@ -71,6 +72,24 @@ public partial class MainWindow
             RefreshSpin.BeginAnimation(RotateTransform.AngleProperty, null);
             RefreshSpin.Angle = 0;
         }
+    }
+
+    /// <summary>Shows what a click switches to: the grid from the list, the list from the grid.</summary>
+    private void UpdateAgendaViewButton(bool visible)
+    {
+        AgendaViewButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        bool month = AgendaPage.ShowsMonth;
+        string tip = month ? Strings.Agenda_ShowList : Strings.Agenda_ShowMonth;
+        AgendaViewButton.Content = month ? "" : ""; // BulletedList / ViewAll
+        AgendaViewButton.ToolTip = tip;
+        System.Windows.Automation.AutomationProperties.SetName(AgendaViewButton, tip);
+    }
+
+    private void OnAgendaViewClick(object sender, RoutedEventArgs e)
+    {
+        AgendaPage.ToggleView();
+        UpdateRefreshButton();
+        e.Handled = true;
     }
 
     private void OnRefreshClick(object sender, RoutedEventArgs e)
