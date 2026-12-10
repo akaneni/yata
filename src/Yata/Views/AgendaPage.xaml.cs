@@ -36,6 +36,11 @@ public partial class AgendaPage : UserControl
     // Months outside the calendar's regular fetch, read when browsed to; dropped when the calendar changes.
     private readonly Dictionary<DateTime, IReadOnlyList<CalendarEvent>> _months = new();
     private readonly HashSet<DateTime> _loading = new();
+    // Months that couldn't be read, and when to try again: no retry loop while offline or signed out.
+    private readonly Dictionary<DateTime, DateTime> _failed = new();
+    private static readonly TimeSpan RetryFailedMonth = TimeSpan.FromMinutes(1);
+    // Bumped when the calendar changes, so a fetch started before it can't refill the cache.
+    private int _generation;
 
     public AgendaPage()
     {
@@ -61,7 +66,10 @@ public partial class AgendaPage : UserControl
         _store = store;
         calendar.Changed += () =>
         {
+            _generation++;
             _months.Clear();
+            _loading.Clear();
+            _failed.Clear();
             Refresh();
         };
         BuildWeekdays();
@@ -136,17 +144,35 @@ public partial class AgendaPage : UserControl
             return _calendar.Events;
         if (_months.TryGetValue(month, out var events))
             return events;
+        if (_failed.TryGetValue(month, out var retryAt) && DateTime.Now < retryAt)
+            return null;
         if (_loading.Add(month))
             _ = LoadMonthAsync(month);
         return null;
     }
 
+    /// <summary>The month holding the day couldn't be read and isn't being read again yet.</summary>
+    private bool MonthFailed(DateTime day) => _failed.ContainsKey(FirstOf(day)) && !_loading.Contains(FirstOf(day));
+
     private async Task LoadMonthAsync(DateTime month)
     {
+        int generation = _generation;
+        // Never finish inside the Refresh that asked for it, even when the answer is immediate.
+        await Task.Yield();
         var events = await _calendar!.FetchMonthAsync(month);
+        if (generation != _generation)
+            return; // The calendar changed meanwhile: this answer is for the old selection.
         _loading.Remove(month);
         if (events != null)
+        {
             _months[month] = events;
+            _failed.Remove(month);
+        }
+        else
+        {
+            _failed[month] = DateTime.Now + RetryFailedMonth;
+        }
+        // Safe on failure too: the month is now marked failed, so this Refresh doesn't fetch again.
         if (_month == month || FirstOf(_selected) == month)
             Refresh();
     }
@@ -312,6 +338,10 @@ public partial class AgendaPage : UserControl
             CalendarStatus.NeedsReconnect => (_calendar.Error ?? Strings.Agenda_ConnectAgain, Strings.Google_Reconnect, RavenFrame.Perch),
             CalendarStatus.SignedOut => (_calendar.Error ?? Strings.Agenda_SignedOut, Strings.Agenda_Connect, RavenFrame.Perch),
             _ when _calendar.Error != null => (_calendar.Error, null, RavenFrame.Perch),
+            // Not "nothing on" while the month is still unknown.
+            _ when ShowsMonth && _selected != _today && EventsFor(_selected) == null =>
+                MonthFailed(_selected) ? (Strings.Agenda_MonthFailed, (string?)null, RavenFrame.Perch)
+                                       : (Strings.Agenda_MonthLoading, (string?)null, RavenFrame.Perch),
             _ when ShowsMonth && _selected != _today => (string.Format(Lang.Culture, Strings.Agenda_NothingOn, _selected), (string?)null, RavenFrame.Sleep),
             _ => (now.Hour >= 18 ? Strings.Agenda_NothingLeft : Strings.Agenda_Free, (string?)null, RavenFrame.Sleep),
         };

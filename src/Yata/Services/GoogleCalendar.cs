@@ -282,7 +282,9 @@ public sealed class GoogleCalendar
     /// </summary>
     public async Task<IReadOnlyList<CalendarEvent>?> FetchMonthAsync(DateTime month)
     {
-        if (Status != CalendarStatus.Connected || _simulated)
+        if (_simulated)
+            return Array.Empty<CalendarEvent>(); // The demo calendar has nothing outside its range.
+        if (Status != CalendarStatus.Connected)
             return null;
         try
         {
@@ -303,14 +305,23 @@ public sealed class GoogleCalendar
         string query =
             $"calendars/{Uri.EscapeDataString(calendarId)}/events?singleEvents=true&orderBy=startTime&maxResults=250" +
             $"&timeMin={Uri.EscapeDataString(Rfc3339(from))}&timeMax={Uri.EscapeDataString(Rfc3339(to))}" +
-            "&fields=items(id,iCalUID,status,eventType,summary,start,end,hangoutLink,location,description," +
+            "&fields=nextPageToken,items(id,iCalUID,status,eventType,summary,start,end,hangoutLink,location,description," +
             "conferenceData(entryPoints(entryPointType,uri)),attendees(self,responseStatus))";
         try
         {
-            using var json = await GetJsonAsync(query);
             var events = new List<CalendarEvent>();
-            if (json.RootElement.TryGetProperty("items", out var items))
-                events.AddRange(items.EnumerateArray().Select(CalendarEvents.Parse).OfType<CalendarEvent>());
+            string? page = null;
+            // Two months of a busy calendar can pass 250 events. A safety cap: 10 pages is 2,500.
+            for (int i = 0; i < 10; i++)
+            {
+                string url = page == null ? query : query + "&pageToken=" + Uri.EscapeDataString(page);
+                using var json = await GetJsonAsync(url);
+                if (json.RootElement.TryGetProperty("items", out var items))
+                    events.AddRange(items.EnumerateArray().Select(CalendarEvents.Parse).OfType<CalendarEvent>());
+                page = Str(json.RootElement, "nextPageToken");
+                if (page == null)
+                    break;
+            }
             return events;
         }
         catch (GoogleApiException ex) when (!ex.ApiDisabled && ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)

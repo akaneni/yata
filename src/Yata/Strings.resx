@@ -253,14 +253,16 @@
   <data name="Agenda_ConnectAgain" xml:space="preserve"><value>Connect your Google account again.</value></data>
   <data name="Agenda_SignedOut" xml:space="preserve"><value>See your upcoming Google Calendar events here.</value></data>
   <data name="Agenda_Connect" xml:space="preserve"><value>Connect calendar</value></data>
-  <data name="Agenda_NothingLeft" xml:space="preserve"><value>Nothing else on the calendar today or tomorrow</value></data>
+  <data name="Agenda_NothingLeft" xml:space="preserve"><value>Nothing else on the calendar through the end of next month</value></data>
   <data name="Agenda_PreviousMonth" xml:space="preserve"><value>Previous month</value></data>
   <data name="Agenda_NextMonth" xml:space="preserve"><value>Next month</value></data>
   <data name="Agenda_ShowMonth" xml:space="preserve"><value>Show month</value></data>
   <data name="Agenda_ShowList" xml:space="preserve"><value>Show list</value></data>
   <data name="Agenda_BackToToday" xml:space="preserve"><value>Back to today</value></data>
   <data name="Agenda_NothingOn" xml:space="preserve"><value>Nothing on {0:dddd, MMMM d}</value></data>
-  <data name="Agenda_Free" xml:space="preserve"><value>Calendar clear today and tomorrow</value></data>
+  <data name="Agenda_Free" xml:space="preserve"><value>Calendar clear through the end of next month</value></data>
+  <data name="Agenda_MonthLoading" xml:space="preserve"><value>Reading this month…</value></data>
+  <data name="Agenda_MonthFailed" xml:space="preserve"><value>Couldn't read this month. Trying again in a minute.</value></data>
   <data name="Agenda_Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
   <data name="Agenda_AllDay" xml:space="preserve"><value>All day</value></data>
   <data name="Agenda_NowUntil" xml:space="preserve"><value>now · until {0:HH:mm}</value></data>
