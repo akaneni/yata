@@ -213,6 +213,20 @@ public class CalendarTests
         Assert.True(rows[2].IsHeader);
     }
 
+    [Fact]
+    public void Agenda_puts_future_all_day_events_under_their_own_day()
+    {
+        var rows = AgendaPage.BuildRows(new[]
+        {
+            new CalendarEvent("t", "Viagem", Nine.Date.AddDays(-1), Nine.Date.AddDays(2), true, null), // started yesterday
+            new CalendarEvent("h", "Feriado", Nine.Date.AddDays(5), Nine.Date.AddDays(6), true, null),
+        }, Nine);
+
+        Assert.Equal("Viagem", rows[0].Title);
+        Assert.True(rows[1].IsHeader);
+        Assert.Equal("Feriado", rows[2].Title);
+    }
+
     // ---- OAuth pieces -------------------------------------------------------------------
 
     [Fact]

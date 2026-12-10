@@ -113,6 +113,8 @@ public sealed class SettingsData
     public bool CalendarInCompact { get; set; } = true;
     /// <summary>Calendars to show; null = the ones ticked in Google Calendar itself.</summary>
     public List<string>? CalendarIds { get; set; }
+    /// <summary>The Agenda tab shows the month grid beside the list; off keeps the plain list.</summary>
+    public bool AgendaMonthGrid { get; set; }
 
     // Tasks (Google Tasks, two-way)
     public bool TasksSyncEnabled { get; set; }
