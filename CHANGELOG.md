@@ -8,6 +8,7 @@ What changed in each version of Yata. The full notes (installing, checking the f
 - **More days in the list.** The Agenda now goes day by day to the end of next month, instead of only today and tomorrow. Other months are read only when you browse to them. Still read-only, and kept in memory only; the [privacy policy](https://getyata.app/privacy) has the details.
 - **Quicker open and close.** The notch settles in about 60% of the time, still with a slight bounce.
 - **Responsive hover.** For those who want it quicker still: the notch opens without waiting for the mouse to settle, and closes sooner. Off by default; turn it on in **Settings**, below "Open on hover after".
+- **Lighter while asleep.** The sleeping Yata's "z" now rises with the raven's breathing, so the notch redraws less often while you're away.
 - **Fixes:**
   - clicks just below the notch now reach the window underneath, such as a browser tab;
   - an all-day event on another day no longer shows up as if it were today;

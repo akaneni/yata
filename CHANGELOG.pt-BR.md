@@ -8,6 +8,7 @@ O que mudou em cada versão do Yata. As notas completas (instalação, como conf
 - **Mais dias na lista.** A Agenda agora vai até o fim do mês que vem, dia a dia, em vez de só hoje e amanhã. Outros meses só são lidos quando você vai até eles. Continua só leitura e só na memória; os detalhes estão na [política de privacidade](https://getyata.app/pt/privacy).
 - **Abre e fecha mais rápido.** O notch chega no lugar em cerca de 60% do tempo, ainda com um leve balanço.
 - **Abertura ágil.** Para quem quer mais rápido ainda: o notch abre sem esperar o mouse parar e fecha antes. Vem desligada; liga em **Configurações**, logo abaixo do tempo para abrir ao passar o mouse.
+- **Mais leve dormindo.** O "z" do Yata dormindo agora sobe com a respiração do corvo, então o notch se redesenha menos enquanto você está fora.
 - **Correções:**
   - clicar logo abaixo do notch agora chega à janela de baixo, como numa aba do navegador;
   - um evento de dia inteiro em outro dia não aparece mais como se fosse hoje;
