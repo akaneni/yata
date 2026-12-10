@@ -2,7 +2,7 @@
 
 [English](PRIVACY.md) · **Português**
 
-*Última atualização: 28 de outubro de 2026*
+*Última atualização: 10 de dezembro de 2026*
 
 O Yata é um app de código aberto para Windows que mostra um "notch" no topo da tela. Ele não tem conta, servidor nem telemetria. Esta política explica quais dados o Yata usa e para onde eles vão.
 
@@ -33,7 +33,7 @@ Ao conectar, você autoriza o Yata, na tela do próprio Google, a:
 
 Como os dados são usados:
 
-- O Yata busca os eventos **de hoje e de amanhã** para mostrá-los no notch e na aba Agenda e para avisar antes de cada um. Do evento, o app usa título, horário, status de resposta e link da chamada (Meet, Zoom, Teams).
+- O Yata busca os eventos **deste mês e do próximo** a cada 5 minutos para mostrá-los no notch e na aba Agenda e para avisar antes de cada um. Se você abrir outro mês na aba Agenda, ele busca os eventos desse mês só para mostrá-los ali, sem avisos. Do evento, o app usa título, horário, status de resposta e link da chamada (Meet, Zoom, Teams).
 - Os eventos ficam **só na memória** e somem quando o Yata fecha. Nada é gravado em disco, exceto a lista de agendas que você escolheu.
 - O acesso concedido pelo Google (*refresh token*) e seu e-mail ficam em `%LOCALAPPDATA%\Yata\google.dat`, **cifrados com a proteção de dados do Windows (DPAPI)**: só o seu usuário do Windows, neste computador, consegue ler.
 - A comunicação é feita **diretamente** entre o seu PC e os servidores do Google. Nenhum dado passa por servidores do Yata ou de terceiros, porque eles não existem.

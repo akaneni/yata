@@ -200,7 +200,7 @@
   <data name="Google_Connect" xml:space="preserve"><value>Conectar com Google</value></data>
   <data name="Google_SomeUnchecked" xml:space="preserve"><value>Algumas permissões ficaram desmarcadas; dá para liberar depois aqui.</value></data>
   <data name="Calendar_Intro" xml:space="preserve"><value>Mostra seus próximos eventos e avisa antes de cada um. Só leitura.</value></data>
-  <data name="Calendar_Connected" xml:space="preserve"><value>Só leitura: suas agendas e os eventos de hoje e amanhã ficam só na memória.</value></data>
+  <data name="Calendar_Connected" xml:space="preserve"><value>Só leitura: suas agendas e os eventos delas ficam só na memória.</value></data>
   <data name="Calendar_Primary" xml:space="preserve"><value>Agenda principal</value></data>
   <data name="Tasks_Intro" xml:space="preserve"><value>Sincroniza a aba Tarefas com o Google Tasks, nos dois sentidos; as abertas daqui vão para a lista. O horário dos lembretes fica só no Yata.</value></data>
   <data name="Tasks_Connected" xml:space="preserve"><value>Concluir, criar e remover aqui vale também no Google. Desligar tira da aba as tarefas do Google.</value></data>
