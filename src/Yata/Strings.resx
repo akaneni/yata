@@ -200,7 +200,7 @@
   <data name="Google_Connect" xml:space="preserve"><value>Connect with Google</value></data>
   <data name="Google_SomeUnchecked" xml:space="preserve"><value>Some permissions were left unchecked; you can allow them here later.</value></data>
   <data name="Calendar_Intro" xml:space="preserve"><value>Shows your upcoming events and reminds you before each one. Read-only.</value></data>
-  <data name="Calendar_Connected" xml:space="preserve"><value>Read-only: your calendars and today's and tomorrow's events stay in memory only.</value></data>
+  <data name="Calendar_Connected" xml:space="preserve"><value>Read-only: your calendars and their events stay in memory only.</value></data>
   <data name="Calendar_Primary" xml:space="preserve"><value>Main calendar</value></data>
   <data name="Tasks_Intro" xml:space="preserve"><value>Syncs the Tasks tab with Google Tasks both ways; open tasks from here go to the list. Reminder times stay in Yata only.</value></data>
   <data name="Tasks_Connected" xml:space="preserve"><value>Completing, adding and removing here also applies on Google. Turning it off removes Google's tasks from the tab.</value></data>

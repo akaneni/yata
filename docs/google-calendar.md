@@ -9,7 +9,7 @@ Agenda e tarefas usam a mesma conta, mas cada uma pede a própria permissão qua
 | Escopos | `openid`, `email`; agenda: `calendar.calendarlist.readonly`, `calendar.events.readonly` (só leitura); tarefas: `tasks` (leitura e escrita) |
 | Token guardado | só o *refresh token*, o e-mail e a lista de escopos concedidos, cifrados com DPAPI do usuário do Windows em `%LOCALAPPDATA%\Yata\google.dat` |
 | Token de acesso | só na memória, renovado sozinho |
-| Eventos | hoje e amanhã, só na memória, atualizados a cada 5 min |
+| Eventos | este mês e o próximo, atualizados a cada 5 min; outros meses, só quando o usuário navega até eles na aba Agenda (sem avisos); tudo só na memória |
 | Tarefas | uma lista escolhida, sincronizada nos dois sentidos a cada 2 min (e logo depois de cada mudança no Yata) |
 | Desconectar | revoga o acesso no Google (`oauth2.googleapis.com/revoke`) e apaga o arquivo |
 
