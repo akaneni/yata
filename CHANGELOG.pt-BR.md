@@ -2,6 +2,22 @@
 
 O que mudou em cada versão do Yata. As notas completas (instalação, como conferir o arquivo e limitações conhecidas) ficam nas [versões do GitHub](https://github.com/akaneni/yata/releases).
 
+## 0.9.0 — 2026-12-10
+
+- **Mês na Agenda.** O botão ao lado do ↻ troca entre a lista e uma grade do mês, com um ponto nos dias que têm evento. Clique num dia para ver os eventos dele e use as setas ou a roda do mouse para mudar de mês. O Yata lembra a sua escolha.
+- **Mais dias na lista.** A Agenda agora vai até o fim do mês que vem, dia a dia, em vez de só hoje e amanhã. Outros meses só são lidos quando você vai até eles. Continua só leitura e só na memória; os detalhes estão na [política de privacidade](https://getyata.app/pt/privacy).
+- **Abre e fecha mais rápido.** O notch chega no lugar em cerca de 60% do tempo, ainda com um leve balanço.
+- **Abertura ágil.** Para quem quer mais rápido ainda: o notch abre sem esperar o mouse parar e fecha antes. Vem desligada; liga em **Configurações**, logo abaixo do tempo para abrir ao passar o mouse.
+- **Mais leve dormindo.** O "z" do Yata dormindo agora sobe com a respiração do corvo, então o notch se redesenha menos enquanto você está fora.
+- **Correções:**
+  - clicar logo abaixo do notch agora chega à janela de baixo, como numa aba do navegador;
+  - um evento de dia inteiro em outro dia não aparece mais como se fosse hoje;
+  - com as animações desligadas, o notch abre sem um quadro de atraso.
+
+Obrigado a [flickzman](https://github.com/flickzman), que sugeriu e fez a grade do mês e o notch mais rápido.
+
+[Notas completas](https://github.com/akaneni/yata/releases/tag/v0.9.0)
+
 ## 0.8.0 — 2026-11-05
 
 - **Mutar o microfone com Ctrl+Alt+M.** Muta o microfone no próprio Windows, então todo app recebe silêncio (Teams, Meet, Discord, chat de jogo), mesmo com o notch escondido. Vem desligado; liga em **Configurações**, logo abaixo do Ctrl+Alt+Y. Venha o mute de onde vier (o atalho, a tecla do teclado ou o Windows), o Yata avisa "Microfone mudo" e o ponto do microfone fica vazado.

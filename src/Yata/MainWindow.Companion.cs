@@ -28,10 +28,10 @@ namespace Yata;
 // Yata the raven: ambient perch, nodding, news while you were away.
 public partial class MainWindow
 {
-    // From 3 px below its place to 6 px above, fading out, in 2.2 s.
+    // From 3 px below its place to 6 px above, fading out, 3 px at each half breath.
     private const int ZzzStart = 3;
-    private const int ZzzRise = 9;
-    private readonly DispatcherTimer _zzzTimer = new() { Interval = TimeSpan.FromMilliseconds(2200.0 / (ZzzRise + 1)) };
+    private const int ZzzPixels = 3;
+    private const int ZzzSteps = 3;
     private int _zzzStep;
 
     private void UpdateCompanion()
@@ -99,30 +99,26 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The "z" drifts up a pixel at a time and fades, over and over while Yata sleeps. A timer
-    /// steps it: an endless WPF animation would keep frames coming for as long as the user is
-    /// away, which can be all night.
+    /// The "z" drifts up and fades, over and over while Yata sleeps. It moves with the raven's
+    /// breath, so both share one redraw: every redraw repaints the whole notch in software, and
+    /// this goes on for as long as the user is away, which can be all night.
     /// </summary>
     private void SetZzz(bool on)
     {
+        if (on == (Zzz.Visibility == Visibility.Visible))
+            return;
         Zzz.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (on == _zzzTimer.IsEnabled)
-            return;
         if (!on)
-        {
-            _zzzTimer.Stop();
             return;
-        }
         _zzzStep = 0;
         StepZzz();
-        _zzzTimer.Start();
     }
 
     private void StepZzz()
     {
-        ZzzShift.Y = ZzzStart - _zzzStep;
-        Zzz.Opacity = 1 - (double)_zzzStep / ZzzRise;
-        _zzzStep = (_zzzStep + 1) % (ZzzRise + 1);
+        ZzzShift.Y = ZzzStart - _zzzStep * ZzzPixels;
+        Zzz.Opacity = 1 - (double)_zzzStep / ZzzSteps;
+        _zzzStep = (_zzzStep + 1) % (ZzzSteps + 1);
     }
 
     private void OnWentAway(TimeSpan unattended)
