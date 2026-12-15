@@ -47,6 +47,14 @@
   <data name="Settings_HoverDelay" xml:space="preserve"><value>Abrir ao passar o mouse após</value></data>
   <data name="Settings_ResponsiveHover" xml:space="preserve"><value>Abertura ágil</value></data>
   <data name="Settings_ResponsiveHoverHint" xml:space="preserve"><value>Abre sem esperar o mouse parar e fecha mais rápido. Abre mais fácil sem querer.</value></data>
+  <data name="Settings_NotchSize" xml:space="preserve"><value>Tamanho do notch</value></data>
+  <data name="Settings_NotchSizeHint" xml:space="preserve"><value>Muda a escala do notch inteiro, inclusive o texto.</value></data>
+  <data name="Settings_NotchSizeSmall" xml:space="preserve"><value>Pequeno</value></data>
+  <data name="Settings_NotchSizeMedium" xml:space="preserve"><value>Médio</value></data>
+  <data name="Settings_NotchSizeLarge" xml:space="preserve"><value>Grande</value></data>
+  <data name="Settings_NotchMaxWidth" xml:space="preserve"><value>Largura máxima</value></data>
+  <data name="Settings_NotchShapeHint" xml:space="preserve"><value>O máximo que o notch cresce na tela; aberto, ele fica grande o bastante para as páginas. No topo da faixa, sem limite.</value></data>
+  <data name="Settings_NotchMaxHeight" xml:space="preserve"><value>Altura máxima</value></data>
   <data name="Settings_CalmMotion" xml:space="preserve"><value>Movimento sóbrio</value></data>
   <data name="Settings_CalmMotionHint" xml:space="preserve"><value>O notch abre e fecha sem o balanço da mola.</value></data>
   <data name="Settings_Accent" xml:space="preserve"><value>Cor da capa como destaque</value></data>

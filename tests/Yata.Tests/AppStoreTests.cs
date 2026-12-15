@@ -106,6 +106,18 @@ public sealed class AppStoreTests : IDisposable
     }
 
     [Fact]
+    public void Notch_size_and_shape_go_back_into_range()
+    {
+        File.WriteAllText(DataFile, """{"Settings":{"NotchSize":"Huge","NotchMaxWidth":10,"NotchMaxHeight":9999}}""");
+        var settings = AppStore.Load(DataFile).Settings;
+
+        Assert.Equal(NotchSizes.Medium, settings.NotchSize);
+        Assert.Equal(NotchSizes.MinMaxWidth, settings.NotchMaxWidth);
+        Assert.Equal(NotchSizes.MaxHeightLimit, settings.NotchMaxHeight);
+        Assert.Equal(1.2, NotchSizes.Scale("LARGE"));
+    }
+
+    [Fact]
     public void A_file_from_before_the_schema_version_gets_it_and_nothing_else_changes()
     {
         var data = new StoreData { SchemaVersion = 0 };

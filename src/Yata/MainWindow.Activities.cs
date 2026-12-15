@@ -232,7 +232,8 @@ public partial class MainWindow
     {
         var display = Monitors.Resolve(Settings.Monitor);
         double scale = NativeMethods.ScaleAt(display.X + display.Width / 2, display.Y);
-        double room = display.Width / scale / 2 - expandedWidth / 2 - BubbleGap - 2 * Ear - 8;
+        // In the notch's own units, which the size setting scales.
+        double room = display.Width / scale / NotchScale / 2 - expandedWidth / 2 - BubbleGap - 2 * Ear - 8;
         bool below = room < PanelMinWidth;
         double width = below ? PanelMaxWidth : Math.Min(PanelMaxWidth, room);
         if (below == _panelBelow && width == _panelWidth)

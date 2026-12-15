@@ -295,6 +295,33 @@
                                        Value="{Binding Settings.HoverDelayMs}"/>
                     </views:SettingRow>
                     <Border Style="{StaticResource Divider}"/>
+                    <!-- Size and shape of the notch -->
+                    <views:SettingRow Style="{StaticResource Row}">
+                        <StackPanel VerticalAlignment="Center" Margin="0,8">
+                            <TextBlock Text="{x:Static y:Strings.Settings_NotchSize}" Style="{StaticResource Label}"/>
+                            <TextBlock Text="{x:Static y:Strings.Settings_NotchSizeHint}" Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                        <Button x:Name="NotchSizeButton" Style="{StaticResource PillButton}" HorizontalAlignment="Right"
+                                Click="OnNotchSizeClick"/>
+                    </views:SettingRow>
+                    <Border Style="{StaticResource Divider}"/>
+                    <views:SettingRow Style="{StaticResource Row}">
+                        <StackPanel VerticalAlignment="Center" Margin="0,8">
+                            <TextBlock Text="{x:Static y:Strings.Settings_NotchMaxWidth}" Style="{StaticResource Label}"/>
+                            <TextBlock Text="{x:Static y:Strings.Settings_NotchShapeHint}" Style="{StaticResource Hint}"/>
+                        </StackPanel>
+                        <views:Stepper HorizontalAlignment="Right" Minimum="300" Maximum="640" Step="20" Suffix=" px"
+                                       Label="{x:Static y:Strings.Settings_NotchMaxWidth}"
+                                       Value="{Binding Settings.NotchMaxWidth}"/>
+                    </views:SettingRow>
+                    <Border Style="{StaticResource Divider}"/>
+                    <views:SettingRow Style="{StaticResource Row}">
+                        <TextBlock Text="{x:Static y:Strings.Settings_NotchMaxHeight}" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                        <views:Stepper HorizontalAlignment="Right" Minimum="200" Maximum="360" Step="20" Suffix=" px"
+                                       Label="{x:Static y:Strings.Settings_NotchMaxHeight}"
+                                       Value="{Binding Settings.NotchMaxHeight}"/>
+                    </views:SettingRow>
+                    <Border Style="{StaticResource Divider}"/>
                     <views:SettingRow Style="{StaticResource Row}">
                         <StackPanel VerticalAlignment="Center" Margin="0,8">
                             <TextBlock Text="{x:Static y:Strings.Settings_ResponsiveHover}" Style="{StaticResource Label}"/>

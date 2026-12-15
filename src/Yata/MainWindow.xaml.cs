@@ -44,6 +44,8 @@ public partial class MainWindow : Window
     // Every page of the open notch is as wide: switching tabs only changes the height, so the header
     // and its tabs stay put instead of jumping while the shape catches up.
     private const double ExpandedWidth = 520;
+    // The narrowest a width cap can make the open notch, so the header's date and tabs still fit.
+    private const double ExpandedMinWidth = 480;
     // And only two heights (with the 42px header): between pages of the same height the shape holds
     // still and only the page slides. Short: the player, Focus, Water, the idle clock. Tall: the lists
     // (Agenda, Tasks, Shelf) and the player with the lyrics under it.
@@ -252,6 +254,7 @@ public partial class MainWindow : Window
 
         CompactView.LayoutUpdated += (_, _) => BalanceCompact();
         UpdateClock();
+        ApplyNotchSize();
         UpdateTargets();
         ApplyFrame();
     }
@@ -563,6 +566,8 @@ public partial class MainWindow : Window
 
         ApplyAccent();
         UpdateClock();
+        ApplyNotchSize();
+        UpdateTargets(); // The shape caps may have changed.
         PositionWindow();
         UpdateHotkey();
         ApplyCaptureExclusion();
@@ -801,6 +806,10 @@ public partial class MainWindow : Window
             NotchPage.Media when hasLyrics => ExpandedTall,
             _ => ExpandedShort,
         };
+        // Settings → max width/height, but never smaller than the pages need (the header's date
+        // and tabs, the player): below that they'd be cut off.
+        var capped = CapShape(expanded);
+        expanded = new Size(Math.Max(capped.Width, ExpandedMinWidth), Math.Max(capped.Height, ExpandedShort.Height));
         LayoutActivityPanel(expanded.Width);
         bool showNews = _newsActive && !_expanded;
         bool showHud = !showNews && _hudActive && !_expanded;
@@ -812,6 +821,9 @@ public partial class MainWindow : Window
                     : showHud ? new Size(Math.Max(compact.Width, Math.Max(HudMinWidth, _hudWidth)), HudHeight)
                     : _peeking ? new Size(compact.Width + PeekWidth, compact.Height + PeekHeight)
                     : compact;
+        // The closed notch and its notices keep within the user's caps (the open one did above).
+        if (!_expanded)
+            target = CapShape(target);
 
         ShapeMotion();
         _width.Target = target.Width;
@@ -850,6 +862,30 @@ public partial class MainWindow : Window
         FitWindow(allowShrink: false);
         StartAnimation();
     }
+
+    /// <summary>How much the whole notch is scaled (Settings → Size).</summary>
+    private double NotchScale => NotchSizes.Scale(Settings.NotchSize);
+
+    /// <summary>A size in the notch's own units, within the max width and height (px on screen).</summary>
+    private Size CapShape(Size size) => new(
+        Math.Min(size.Width, Settings.NotchMaxWidth / NotchScale),
+        Math.Min(size.Height, Settings.NotchMaxHeight / NotchScale));
+
+    /// <summary>
+    /// Scales everything in the window (notch, bubble, activities panel) for the chosen size.
+    /// A layout transform, so hit testing, the cursor checks and the click-through all follow it.
+    /// </summary>
+    private void ApplyNotchSize()
+    {
+        double scale = NotchScale;
+        if (scale == _appliedScale)
+            return;
+        _appliedScale = scale;
+        Root.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+        UpdateTargets();
+    }
+
+    private double _appliedScale = 1;
 
     /// <summary>
     /// Opening springs out with a slight overshoot (none with calm motion). Closing is quicker and
@@ -938,6 +974,9 @@ public partial class MainWindow : Window
 
         double width = Math.Max(_width.Value, _width.Target) * overshoot + 2 * Ear + 2 * sideRoom + Math.Max(bubbleRoom, panel.Width);
         double height = Math.Max(Math.Max(_height.Value, _height.Target) * overshoot, Math.Max(_height.Value, _height.Target) + panel.Height) + bottomRoom;
+        // The notch's own units are scaled by the size setting (ApplyNotchSize).
+        width *= NotchScale;
+        height *= NotchScale;
         width = Math.Ceiling(width / 2) * 2; // Even, so centering doesn't shift the notch by half a pixel.
         height = Math.Ceiling(height);
 
