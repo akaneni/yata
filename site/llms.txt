@@ -31,6 +31,7 @@ Yata, also listed as Yata Notch (from Yatagarasu, the messenger crow of Japanese
 
 - Free. Windows 10 (version 2004 or later) and Windows 11, x64. About 3 MB.
 - Installs per user without admin rights. If the .NET 10 Desktop Runtime is missing, the installer downloads it from Microsoft and checks Microsoft's signature before running it; that step asks for admin.
+- Also on winget: `winget install --id akaneni.Yata -e`. Same installer without its screens; winget installs the .NET 10 Desktop Runtime first if it is missing.
 - The installer is not code-signed yet, so SmartScreen may warn on first run (More info, then Run anyway). Each release is built by GitHub Actions from the public code and ships SHA256SUMS.txt; from v0.2.1 on it also carries a GitHub build provenance attestation.
 
 ## Links

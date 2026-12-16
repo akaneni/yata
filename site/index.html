@@ -172,10 +172,15 @@
           <svg viewBox="0 0 16 16" class="pix" aria-hidden="true"><path d="M7 1h2v8h2v-2h2v2h-1v1h-1v1h-1v1H8v-1H7v-1H6V9H5V8H3V7h2v2h2zM2 13h12v2H2z"/></svg>
           <span data-i18n="cta.download">Download for Windows</span></a>
         <span class="mono" style="color: var(--dim)" data-i18n="dl.meta">Free · Windows 10 (2004+) and 11, x64 · about 3 MB</span>
+        <div class="winget">
+          <span class="label" data-i18n="dl.winget">Or with winget</span>
+          <code>winget install --id akaneni.Yata -e</code>
+        </div>
       </div>
       <ul>
         <li><span data-i18n="dl.l1">Installs for your user only, without admin rights.</span></li>
         <li><span data-i18n="dl.l2">If the .NET 10 Desktop Runtime is missing, the installer downloads it from Microsoft and checks Microsoft's signature before running it. That one step asks for admin.</span></li>
+        <li><span data-i18n="dl.l6">winget runs the same installer without its screens, after installing the .NET runtime if it's missing. Yata is set to start with Windows (you can turn that off in Settings); the first time, open it from the Start menu.</span></li>
         <li><span data-i18n-html="dl.l3">Each release ships a <code>SHA256SUMS.txt</code> so you can check the file you got, and a GitHub provenance attestation: <code>gh attestation verify Yata-Setup-x.y.z.exe --repo akaneni/yata</code> confirms it was built from the public code.</span></li>
         <li><span data-i18n-html="dl.l4">The installer isn't code-signed yet, so SmartScreen may warn on first run. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. To check the file first, see <a href="/code-signing">how to check a download</a>.</span></li>
         <li><span data-i18n="dl.l5">Uninstalling keeps your data, in case you come back.</span></li>

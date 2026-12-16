@@ -17,7 +17,7 @@ Clicar numa atividade, ou apertar Ctrl+Alt+J, já leva à janela de onde ela vei
 Publicar no site, a cada versão, a CPU e a memória medidas pelo `tools/measure.ps1` (parado, música, aberto, foco). Ataca a queixa nº 1 do mercado e dá prova ao "o notch em que você pode confiar".
 
 ### winget
-O Yata entrou no winget em dezembro de 2026 (`akaneni.Yata`), com a 0.2.0. A assinatura digital não foi exigida. As próximas versões são enviadas pelo workflow descrito em [winget.md](winget.md). Falta a 0.9.0 entrar e, só depois disso, divulgar o comando de instalação no README e no site.
+O Yata está no winget (`akaneni.Yata`) desde dezembro de 2026, já com a 0.9.0. A assinatura digital não foi exigida. Falta ligar o envio das próximas versões: o workflow está pronto e espera o token de uma conta separada, como descrito em [winget.md](winget.md).
 
 ### Bateria de dispositivos Bluetooth
 Aviso ao conectar fones e mouse, com o nível da bateria, e a lista no notch aberto. O DynamicWin já fazia.

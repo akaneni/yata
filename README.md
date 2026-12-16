@@ -86,6 +86,14 @@ Download `Yata-Setup-x.y.z.exe` from [Releases](https://github.com/akaneni/yata/
 - offers to start with Windows and a desktop shortcut;
 - on uninstall, removes the app and the automatic start but **keeps your data** in `%LOCALAPPDATA%\Yata`.
 
+Or install it with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```powershell
+winget install --id akaneni.Yata -e
+```
+
+It's the same installer, without its screens. If the .NET 10 Desktop Runtime is missing, winget installs it first (that step asks for administrator rights). Yata is set to start with Windows, which you can turn off in Settings; the first time, open it from the Start menu. A new version can reach winget later than Releases.
+
 The installer isn't digitally signed yet, so Windows SmartScreen may warn on the first run: choose **More info**, then **Run anyway**. To check the file first:
 
 - **Checksum:** in PowerShell, `Get-FileHash .\Yata-Setup-x.y.z.exe` must match the line in the release's `SHA256SUMS.txt`.
@@ -258,4 +266,4 @@ tests/Yata.Tests/             tests (xUnit)
 
 10. ~~Notice queue, bubble beside the notch and activities from other programs~~
 
-Next ideas: [docs/roadmap.md](docs/roadmap.md) (in Portuguese) — code signing (in progress, see [docs/code-signing.md](docs/code-signing.md)), winget, Claude Code integration, Bluetooth battery, call controls and more.
+Next ideas: [docs/roadmap.md](docs/roadmap.md) (in Portuguese) — code signing (in progress, see [docs/code-signing.md](docs/code-signing.md)), Claude Code integration, Bluetooth battery, call controls and more.
