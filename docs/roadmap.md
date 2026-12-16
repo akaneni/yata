@@ -16,6 +16,9 @@ Clicar numa atividade, ou apertar Ctrl+Alt+J, já leva à janela de onde ela vei
 ### Prova pública de desempenho
 Publicar no site, a cada versão, a CPU e a memória medidas pelo `tools/measure.ps1` (parado, música, aberto, foco). Ataca a queixa nº 1 do mercado e dá prova ao "o notch em que você pode confiar".
 
+### winget
+O Yata entrou no winget em dezembro de 2026 (`akaneni.Yata`), com a 0.2.0. A assinatura digital não foi exigida. As próximas versões são enviadas pelo workflow descrito em [winget.md](winget.md). Falta a 0.9.0 entrar e, só depois disso, divulgar o comando de instalação no README e no site.
+
 ### Bateria de dispositivos Bluetooth
 Aviso ao conectar fones e mouse, com o nível da bateria, e a lista no notch aberto. O DynamicWin já fazia.
 
@@ -45,9 +48,6 @@ Não há API limpa para o navegador nem para o Explorer. O caminho viável é pe
 
 ### Histórico da área de transferência e cotas de IA
 Há demanda no Mac (Atoll, Notchpoint), mas o histórico da área de transferência guarda senhas e dados pessoais; só faria sentido em memória, opt-in e com exclusões.
-
-### winget
-O winget espera o instalador estável e assinado (veja [code-signing.md](code-signing.md)).
 
 ## Decidido não fazer
 

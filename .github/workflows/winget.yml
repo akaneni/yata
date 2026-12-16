@@ -1,0 +1,107 @@
+# Sends each stable release to winget (a pull request to microsoft/winget-pkgs) with Microsoft's
+# wingetcreate. Setup and the token: docs/winget.md.
+#
+# It runs after the Release workflow, not on "release: published": releases made with GITHUB_TOKEN
+# don't trigger that event. Being a separate run, a failure here never touches the release.
+name: winget
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published version, like 0.9.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-${{ inputs.version || github.event.workflow_run.head_branch }}
+
+jobs:
+  submit:
+    # Only a successful Release run started by a tag pushed to this repository.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    # Holds WINGET_TOKEN and gives it only to workflows on main.
+    environment: winget
+    env:
+      TAG: ${{ inputs.version || github.event.workflow_run.head_branch }}
+    steps:
+      - name: Check whether to submit
+        id: check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Only whether it exists; the token itself goes to the last step alone.
+          HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+        run: |
+          function Skip($why) { "::warning title=winget::Not submitted: $why"; exit 0 }
+
+          if ($env:HAS_TOKEN -ne "true") { Skip "there is no WINGET_TOKEN secret (see docs/winget.md)" }
+          $version = $env:TAG -replace "^v", ""
+          if ($version -notmatch "^\d+\.\d+\.\d+\z") { Skip "'$version' is not a stable version" }
+
+          $release = gh release view "v$version" -R akaneni/yata --json isDraft,isPrerelease | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Release v$version not found" }
+          if ($release.isDraft -or $release.isPrerelease) { Skip "v$version is a draft or a pre-release" }
+
+          # Running twice must not open a second pull request.
+          $published = gh api repos/microsoft/winget-pkgs/contents/manifests/a/akaneni/Yata --jq ".[].name"
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't read the versions in winget" }
+          if ($published -contains $version) { Skip "$version is already in winget" }
+          $open = gh pr list -R microsoft/winget-pkgs --state open --search "akaneni.Yata in:title" --json title,url | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't read the open pull requests" }
+          $same = $open | Where-Object { $_.title -match "akaneni\.Yata version $([regex]::Escape($version))$" }
+          if ($same) { Skip "there is already a pull request, $($same[0].url)" }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - if: steps.check.outputs.version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Manifests
+        if: steps.check.outputs.version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          ./tools/winget-manifest.ps1 -Version $env:VERSION -Out "$env:RUNNER_TEMP\manifests"
+          Get-ChildItem "$env:RUNNER_TEMP\manifests" | Get-Content -Encoding utf8
+
+      # A fixed version, checked by hash. To update it, change both values.
+      - name: Download wingetcreate
+        if: steps.check.outputs.version
+        shell: pwsh
+        env:
+          WINGETCREATE_VERSION: v1.28.1.0
+          WINGETCREATE_SHA256: 63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413
+        run: |
+          $exe = "$env:RUNNER_TEMP\wingetcreate.exe"
+          Invoke-WebRequest "https://github.com/microsoft/winget-create/releases/download/$env:WINGETCREATE_VERSION/wingetcreate.exe" -OutFile $exe
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $env:WINGETCREATE_SHA256) { throw "wingetcreate.exe doesn't match the expected hash" }
+
+      # Validates the manifests and opens the pull request from the token owner's fork.
+      - name: Submit to winget-pkgs
+        if: steps.check.outputs.version
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          & "$env:RUNNER_TEMP\wingetcreate.exe" submit --prtitle "New version: akaneni.Yata version $env:VERSION" --no-open "$env:RUNNER_TEMP\manifests"
+          if ($LASTEXITCODE -ne 0) {
+            "::error title=winget::Not submitted. Usual causes: expired token, or a fork that needs Sync fork (see docs/winget.md). The release is not affected."
+            exit 1
+          }

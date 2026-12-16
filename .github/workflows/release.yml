@@ -3,6 +3,7 @@
 # Code signing (SignPath Foundation) turns on once the SIGNPATH_ORGANIZATION_ID variable and the
 # SIGNPATH_API_TOKEN secret exist; until then releases stay unsigned. See docs/code-signing.md.
 # Every release gets a build provenance attestation (gh attestation verify <file> --repo akaneni/yata).
+# When it succeeds, winget.yml sends the version to winget, in a run of its own.
 name: Release
 
 on:
