@@ -86,6 +86,14 @@ Baixe `Yata-Setup-x.y.z.exe` em [Releases](https://github.com/akaneni/yata/relea
 - oferece iniciar com o Windows e atalho na área de trabalho;
 - na desinstalação, remove o app e a inicialização automática, mas **mantém seus dados** em `%LOCALAPPDATA%\Yata`.
 
+Ou instale pelo [winget](https://learn.microsoft.com/pt-br/windows/package-manager/winget/):
+
+```powershell
+winget install --id akaneni.Yata -e
+```
+
+É o mesmo instalador, sem as telas. Se faltar o .NET 10 Desktop Runtime, o winget instala antes (essa etapa pede permissão de administrador). O Yata fica configurado para iniciar com o Windows, e dá para desligar nas Configurações; na primeira vez, abra pelo menu Iniciar. Uma versão nova pode chegar ao winget depois de sair em Releases.
+
 O instalador ainda não é assinado digitalmente, então o Windows SmartScreen pode avisar na primeira execução: clique em **Mais informações** e depois em **Executar assim mesmo**. Para conferir o arquivo antes:
 
 - **Hash:** no PowerShell, `Get-FileHash .\Yata-Setup-x.y.z.exe` tem que bater com a linha do `SHA256SUMS.txt` da release.
@@ -257,4 +265,4 @@ tests/Yata.Tests/             testes (xUnit)
 
 10. ~~Fila de avisos, bolha ao lado do notch e atividades de outros programas~~
 
-Próximas ideias: [docs/roadmap.md](docs/roadmap.md) — assinatura digital (em andamento, veja [docs/code-signing.md](docs/code-signing.md)), winget, integração com o Claude Code, bateria Bluetooth, controles de chamada e mais.
+Próximas ideias: [docs/roadmap.md](docs/roadmap.md) — assinatura digital (em andamento, veja [docs/code-signing.md](docs/code-signing.md)), integração com o Claude Code, bateria Bluetooth, controles de chamada e mais.

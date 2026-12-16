@@ -140,7 +140,10 @@ td.sends { color: var(--dim) }
 .download li { display: grid; grid-template-columns: 1.25rem 1fr; gap: .5rem; color: var(--dim) }
 .download li::before { content: "→"; font-family: var(--font-mono); color: var(--fg) }
 .download .go { display: grid; gap: 1.25rem; justify-items: start }
+.winget { display: grid; gap: .5rem; justify-items: start; min-width: 0 }
 code { font-family: var(--font-mono); font-size: .875em; background: var(--panel); padding: .1em .4em }
+/* One click selects the whole command */
+.winget code { font-size: var(--step--1); padding: .6rem .75rem; border: 1px solid var(--line); user-select: all }
 @media (max-width: 760px) { .download { grid-template-columns: 1fr } }
 
 /* Long-form pages (privacy policy) */
