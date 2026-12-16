@@ -47,6 +47,14 @@
   <data name="Settings_HoverDelay" xml:space="preserve"><value>Open on hover after</value></data>
   <data name="Settings_ResponsiveHover" xml:space="preserve"><value>Responsive hover</value></data>
   <data name="Settings_ResponsiveHoverHint" xml:space="preserve"><value>Opens without waiting for the mouse to settle, and closes sooner. Opens more easily by accident.</value></data>
+  <data name="Settings_NotchSize" xml:space="preserve"><value>Notch size</value></data>
+  <data name="Settings_NotchSizeHint" xml:space="preserve"><value>Scales the whole notch, text included.</value></data>
+  <data name="Settings_NotchSizeSmall" xml:space="preserve"><value>Small</value></data>
+  <data name="Settings_NotchSizeMedium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Settings_NotchSizeLarge" xml:space="preserve"><value>Large</value></data>
+  <data name="Settings_NotchMaxWidth" xml:space="preserve"><value>Max width</value></data>
+  <data name="Settings_NotchShapeHint" xml:space="preserve"><value>The widest and tallest the notch gets on screen; the open notch stays big enough for its pages. At the top of the range, no limit.</value></data>
+  <data name="Settings_NotchMaxHeight" xml:space="preserve"><value>Max height</value></data>
   <data name="Settings_CalmMotion" xml:space="preserve"><value>Calm motion</value></data>
   <data name="Settings_CalmMotionHint" xml:space="preserve"><value>The notch opens and closes without the spring's bounce.</value></data>
   <data name="Settings_Accent" xml:space="preserve"><value>Album art color as accent</value></data>

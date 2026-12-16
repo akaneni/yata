@@ -50,6 +50,9 @@ public sealed class StoreData
         // The same limits as the settings window's steppers.
         var s = Settings;
         s.HoverDelayMs = Math.Clamp(s.HoverDelayMs, 0, 1000);
+        s.NotchSize = NotchSizes.Normalize(s.NotchSize);
+        s.NotchMaxWidth = Math.Clamp(s.NotchMaxWidth, NotchSizes.MinMaxWidth, NotchSizes.MaxWidthLimit);
+        s.NotchMaxHeight = Math.Clamp(s.NotchMaxHeight, NotchSizes.MinMaxHeight, NotchSizes.MaxHeightLimit);
         s.CalendarReminderMinutes = Math.Clamp(s.CalendarReminderMinutes, 0, 30);
         s.FocusMinutes = Math.Clamp(s.FocusMinutes, 5, 120);
         s.ShortBreakMinutes = Math.Clamp(s.ShortBreakMinutes, 1, 30);
@@ -90,6 +93,12 @@ public sealed class SettingsData
     public bool CalmMotion { get; set; }
     /// <summary>The notch opens without waiting for the mouse to settle, and closes sooner.</summary>
     public bool ResponsiveHover { get; set; }
+    /// <summary>"small", "medium" or "large"; scales the whole notch (see NotchSizes).</summary>
+    public string NotchSize { get; set; } = NotchSizes.Medium;
+    /// <summary>The widest the notch gets, open or closed, in px on screen. The default is no cap.</summary>
+    public int NotchMaxWidth { get; set; } = NotchSizes.MaxWidthLimit;
+    /// <summary>The tallest the open notch gets, in px on screen. The default is no cap.</summary>
+    public int NotchMaxHeight { get; set; } = NotchSizes.MaxHeightLimit;
     public bool UseArtworkAccent { get; set; } = true;
     /// <summary>Display the notch sits on (Windows device name); null follows the primary display.</summary>
     public string? Monitor { get; set; }
