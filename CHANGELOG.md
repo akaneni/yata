@@ -2,6 +2,15 @@
 
 What changed in each version of Yata. The full notes (installing, checking the file and known limitations) are on [GitHub releases](https://github.com/akaneni/yata/releases), in Portuguese.
 
+## 0.10.0 — 2027-01-01
+
+- **Notch size.** In **Settings → General**, pick Small, Medium or Large. It scales the whole notch, text included, and the raven and the weather icon keep even pixels at every size.
+- **Max width and height.** Just below, two caps on how big the notch gets on screen, in pixels. When open, it stays big enough for its pages, and a long notice ends in an ellipsis instead of being cut off. At the top of the range, the default, there's no limit.
+
+Thanks to [flickzman](https://github.com/flickzman), who built the notch size and the caps.
+
+[Full notes](https://github.com/akaneni/yata/releases/tag/v0.10.0)
+
 ## 0.9.0 — 2026-12-10
 
 - **Month view in the Agenda.** The button next to ↻ switches between the list and a month grid, with a dot on the days that have events. Click a day to see its events, and use the arrows or the mouse wheel to change month. Yata remembers which view you picked.

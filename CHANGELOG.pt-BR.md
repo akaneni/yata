@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do Yata. As notas completas (instalação, como conferir o arquivo e limitações conhecidas) ficam nas [versões do GitHub](https://github.com/akaneni/yata/releases).
 
+## 0.10.0 — 2027-01-01
+
+- **Tamanho do notch.** Em **Configurações → Geral**, escolha Pequeno, Médio ou Grande. Muda a escala do notch inteiro, inclusive o texto, e o corvo e o ícone do tempo continuam com os pixels certinhos em qualquer tamanho.
+- **Largura e altura máximas.** Logo abaixo, dois limites para o quanto o notch cresce na tela, em pixels. Aberto, ele continua grande o bastante para as páginas, e um aviso comprido termina em reticências em vez de ser cortado. No topo da faixa, que é o padrão, não há limite.
+
+Obrigado a [flickzman](https://github.com/flickzman), que fez o tamanho do notch e os limites.
+
+[Notas completas](https://github.com/akaneni/yata/releases/tag/v0.10.0)
+
 ## 0.9.0 — 2026-12-10
 
 - **Mês na Agenda.** O botão ao lado do ↻ troca entre a lista e uma grade do mês, com um ponto nos dias que têm evento. Clique num dia para ver os eventos dele e use as setas ou a roda do mouse para mudar de mês. O Yata lembra a sua escolha.
